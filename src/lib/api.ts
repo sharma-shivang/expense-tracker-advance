@@ -21,13 +21,20 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
 
+  const data = await res.json().catch(() => ({}));
+
   if (res.status === 401) {
-    setToken(null);
-    window.dispatchEvent(new Event("auth:logout"));
-    throw new Error("Session expired, please log in again");
+    // A failed login/register is not an expired session — show the real
+    // server message (e.g. "Invalid credentials") instead of logging out.
+    const isAuthAttempt = path === "/auth/login" || path === "/auth/register";
+    if (!isAuthAttempt) {
+      setToken(null);
+      window.dispatchEvent(new Event("auth:logout"));
+      throw new Error("Session expired, please log in again");
+    }
+    throw new Error(data.message || "Invalid credentials");
   }
 
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || "Request failed");
   return data as T;
 }

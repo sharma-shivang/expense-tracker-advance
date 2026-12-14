@@ -16,7 +16,12 @@ export default function GlobalReveal() {
       if (el.classList.contains("stagger")) el.classList.add("stagger-in");
     }
 
-    // Double-rAF: the first frame paints the opacity:0 state,
+    function clearNow(el: Element) {
+      if (el.classList.contains("reveal")) el.classList.remove("reveal-in");
+      if (el.classList.contains("stagger")) el.classList.remove("stagger-in");
+    }
+
+    // Double-rAF: the first frame paints the hidden state,
     // the second frame applies reveal-in → guaranteed visible transition.
     function scheduleReveal(el: Element) {
       if (scheduled.has(el)) return;
@@ -32,12 +37,16 @@ export default function GlobalReveal() {
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          applyNow(entry.target);
-          io.unobserve(entry.target);
+          if (entry.isIntersecting) {
+            applyNow(entry.target);
+          } else {
+            // Elements that scroll fully out of view reset and replay their
+            // entrance when they come back — motion both in and out.
+            clearNow(entry.target);
+          }
         }
       },
-      { threshold: 0.05, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0, rootMargin: "0px 0px -24px 0px" }
     );
 
     function scan() {

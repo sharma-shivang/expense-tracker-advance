@@ -16,13 +16,6 @@ interface BlobState {
   rotation: number;
 }
 
-const BLOB_COLORS = [
-  { core: 'rgba(99, 102, 241, 0.5)', edge: 'rgba(76, 29, 149, 0.3)' },
-  { core: 'rgba(37, 99, 235, 0.44)', edge: 'rgba(8, 145, 178, 0.28)' },
-  { core: 'rgba(124, 58, 237, 0.44)', edge: 'rgba(88, 28, 135, 0.28)' },
-  { core: 'rgba(67, 56, 202, 0.4)', edge: 'rgba(37, 99, 235, 0.26)' },
-];
-
 const SIZES = [420, 400, 410, 420];
 
 const ANCHORS: { ax: number; ay: number }[] = [
@@ -110,17 +103,16 @@ export function AuroraBackground() {
   return (
     <div className="aurora" aria-hidden="true">
       <div className="bg-grid" />
-      {BLOB_COLORS.map((color, index) => (
+      {SIZES.map((size, index) => (
         <div
           key={index}
           ref={(el) => {
             elementsRef.current[index] = el;
           }}
-          className="orb"
+          className={`orb orb-${index + 1}`}
           style={{
-            width: SIZES[index] * scale,
-            height: SIZES[index] * scale,
-            background: `radial-gradient(circle at 35% 35%, ${color.core}, ${color.edge} 48%, transparent 72%)`,
+            width: size * scale,
+            height: size * scale,
           }}
         />
       ))}

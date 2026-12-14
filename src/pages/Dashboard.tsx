@@ -302,16 +302,16 @@ return (
           ) : (
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={trends}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-                <XAxis dataKey="label" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--divider)" />
+                <XAxis dataKey="label" stroke="var(--text-muted)" fontSize={12} />
+                <YAxis stroke="var(--text-muted)" fontSize={12} />
                 <Tooltip content={<ChartTooltip currency={currency} />} />
                 <Legend />
                 <Bar
                   dataKey="income"
                   name="Income"
-                  fill="#10b981"
-                  radius={[4, 4, 0, 0]}
+                  fill="var(--success)"
+                  radius={[5, 5, 0, 0]}
                   isAnimationActive={!reduceMotion}
                   animationBegin={100}
                   animationDuration={900}
@@ -320,8 +320,8 @@ return (
                 <Bar
                   dataKey="expense"
                   name="Expense"
-                  fill="#f43f5e"
-                  radius={[4, 4, 0, 0]}
+                  fill="var(--danger)"
+                  radius={[5, 5, 0, 0]}
                   isAnimationActive={!reduceMotion}
                   animationBegin={100}
                   animationDuration={900}

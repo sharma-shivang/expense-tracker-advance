@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { initLiquidGlass } from "./lib/liquidGlass";
+import { initScrollMotion } from "./lib/scrollMotion";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
@@ -8,6 +10,13 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <App />
   </React.StrictMode>
 );
+
+// Real WebGL liquid-glass refraction + scroll-velocity spring motion.
+requestAnimationFrame(() => {
+  initLiquidGlass();
+  initScrollMotion();
+});
+
 
 if (import.meta.env.PROD) {
   import("virtual:pwa-register").then(({ registerSW }) => {
