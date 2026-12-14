@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../context/ThemeContext";
+import { useGlassIndicator } from "../lib/useGlassIndicator";
 import { buildDigest, downloadDigest } from "../lib/digest";
 import {
   notifySupported,
@@ -32,6 +33,16 @@ export default function MobilitySettings() {
   const [digest, setDigest] = useState<string>("");
   const [copied, setCopied] = useState("");
   const qaLinks = useRef({ amount: "", qa: "" });
+  const segRef = useRef<HTMLDivElement>(null);
+  const segIndicatorRef = useRef<HTMLSpanElement>(null);
+
+  useGlassIndicator(
+    segRef,
+    segIndicatorRef,
+    () => segRef.current?.querySelector<HTMLElement>(".seg-btn.active") ?? null,
+    [fontScale],
+    11
+  );
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -141,13 +152,19 @@ export default function MobilitySettings() {
       <div className="form-row" style={{ maxWidth: 640 }}>
         <div className="form-group">
           <label>Font scale</label>
-          <div className="seg" style={{ marginTop: 4 }}>
+          <div className="seg" style={{ marginTop: 4 }} ref={segRef}>
+            <span
+              ref={segIndicatorRef}
+              className="glass-nav-indicator seg-indicator"
+              aria-hidden="true"
+            />
             {(["sm", "md", "lg"] as FontScale[]).map((s) => (
               <button
                 key={s}
                 type="button"
                 className={`seg-btn${fontScale === s ? " active" : ""}`}
                 onClick={() => setFontScale(s)}
+                aria-pressed={fontScale === s}
               >
                 {s === "sm" ? "A" : s === "md" ? "A" : "A"}
                 <span className="seg-label">{s === "sm" ? "Small" : s === "md" ? "Medium" : "Large"}</span>

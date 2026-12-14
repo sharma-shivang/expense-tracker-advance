@@ -1,12 +1,14 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useTheme } from "../context/ThemeContext";
 import Notifier from "./Notifier";
 import QuickAdd from "./QuickAdd";
 import QuickAddGate from "./QuickAddGate";
 import GlobalReveal from "./GlobalReveal";
 import ScrollProgress from "./ScrollProgress";
+import ThemeToggle from "./ThemeToggle";
+import { useGlassIndicator } from "../lib/useGlassIndicator";
+import { usePresence } from "../lib/usePresence";
 import {
   LayoutDashboard,
   Receipt,
@@ -18,8 +20,6 @@ import {
   Settings,
   LogOut,
   User,
-  Sun,
-  Moon,
   DollarSign,
   Plus,
   MoreHorizontal,
@@ -50,19 +50,71 @@ const MOBILE_MORE = NAV.filter(
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
+  const { mounted: moreMounted, closing: moreClosing } = usePresence(moreOpen, 200);
+
+  const sideNavRef = useRef<HTMLElement>(null);
+  const sideIndicatorRef = useRef<HTMLSpanElement>(null);
+  const bottomNavRef = useRef<HTMLElement>(null);
+  const bottomIndicatorRef = useRef<HTMLSpanElement>(null);
+
+  const moreRouteActive =
+    MOBILE_MORE.some((item) => location.pathname === item.to) ||
+    location.pathname === "/settings";
+
+  useGlassIndicator(
+    sideNavRef,
+    sideIndicatorRef,
+    () => sideNavRef.current?.querySelector<HTMLElement>("a.active") ?? null,
+    [location.pathname],
+    13
+  );
+
+  useGlassIndicator(
+    bottomNavRef,
+    bottomIndicatorRef,
+    () => bottomNavRef.current?.querySelector<HTMLElement>(".bottom-nav-item.active") ?? null,
+    [location.pathname, moreOpen],
+    14
+  );
+
+  // Track navigation direction (history idx) for directional page transitions
+  // and reset scroll on forward navigation.
+  const prevIdx = useRef<number | null>(null);
+  const prevPath = useRef(location.pathname);
+  useLayoutEffect(() => {
+    const idx = Number((window.history.state as { idx?: number } | null)?.idx ?? 0);
+    const dir = prevIdx.current !== null && idx < prevIdx.current ? "back" : "forward";
+    prevIdx.current = idx;
+    document.documentElement.dataset.navDir = dir;
+    if (prevPath.current !== location.pathname) {
+      prevPath.current = location.pathname;
+      window.scrollTo(0, 0);
+    }
+  }, [location.key, location.pathname]);
 
   useEffect(() => {
     if (!moreOpen) return;
     const close = (e: MouseEvent) => {
       if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [moreOpen]);
+
+  // Close the More sheet on route change.
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location.pathname]);
 
   return (
     <div className="app-shell">
@@ -74,11 +126,14 @@ export default function Layout() {
         <div className="brand">
           <DollarSign className="logo" />
           <span>Expense Tracker</span>
-          <button className="theme-toggle sidebar-theme-toggle" onClick={toggleTheme} title="Toggle theme">
-            {theme === "dark" ? <Sun className="lucide-icon" /> : <Moon className="lucide-icon" />}
-          </button>
+          <ThemeToggle className="sidebar-theme-toggle" />
         </div>
-        <nav>
+        <nav ref={sideNavRef}>
+          <span
+            ref={sideIndicatorRef}
+            className="glass-nav-indicator"
+            aria-hidden="true"
+          />
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end}>
               <span className="nav-icon">
@@ -114,9 +169,7 @@ export default function Layout() {
             <span className="mobile-header-title">Expense Tracker</span>
           </div>
           <div className="mobile-header-actions">
-            <button className="theme-toggle" onClick={toggleTheme} title="Toggle theme">
-              {theme === "dark" ? <Sun className="lucide-icon" /> : <Moon className="lucide-icon" />}
-            </button>
+            <ThemeToggle />
           </div>
         </header>
         <main className="main">
@@ -125,38 +178,65 @@ export default function Layout() {
           </div>
         </main>
       </div>
-      <nav className="bottom-nav" aria-label="Mobile navigation">
-        <NavLink to="/" end className={({ isActive }) => `bottom-nav-item${isActive ? " active" : ""}`}>
+      {moreMounted && (
+        <div
+          className={`more-menu-scrim${moreClosing ? " is-closing" : ""}`}
+          onClick={() => setMoreOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <nav className="bottom-nav" aria-label="Mobile navigation" ref={bottomNavRef}>
+        <span
+          ref={bottomIndicatorRef}
+          className="glass-nav-indicator"
+          aria-hidden="true"
+        />
+        <NavLink
+          to="/"
+          end
+         
+          className={({ isActive }) => `bottom-nav-item${isActive ? " active" : ""}`}
+        >
           <LayoutDashboard className="lucide-icon" />
           <span>Home</span>
         </NavLink>
-        <NavLink to="/expenses" className={({ isActive }) => `bottom-nav-item${isActive ? " active" : ""}`}>
+        <NavLink
+          to="/expenses"
+         
+          className={({ isActive }) => `bottom-nav-item${isActive ? " active" : ""}`}
+        >
           <Receipt className="lucide-icon" />
           <span>Expenses</span>
         </NavLink>
         <NavLink
           to="/expenses?new=1"
           className="bottom-nav-item bottom-nav-add"
+          aria-label="Add transaction"
           onClick={() => setMoreOpen(false)}
         >
           <Plus className="lucide-icon" />
         </NavLink>
         <div className="bottom-nav-more" ref={moreRef}>
           <button
-            className={`bottom-nav-item${moreOpen ? " active" : ""}`}
+            className={`bottom-nav-item${moreOpen || moreRouteActive ? " active" : ""}`}
             onClick={() => setMoreOpen(!moreOpen)}
             aria-expanded={moreOpen}
+            aria-haspopup="menu"
             aria-label="More navigation options"
           >
             <MoreHorizontal className="lucide-icon" />
             <span>More</span>
           </button>
-          {moreOpen && (
-            <div className="more-menu">
+          {moreMounted && (
+            <div
+              className={`more-menu${moreClosing ? " is-closing" : " is-open"}`}
+              role="menu"
+            >
               {MOBILE_MORE.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
+                 
                   className={({ isActive }) => `more-menu-item${isActive ? " active" : ""}`}
                   onClick={() => setMoreOpen(false)}
                 >
@@ -166,13 +246,20 @@ export default function Layout() {
               ))}
               <NavLink
                 to="/settings"
+               
                 className={({ isActive }) => `more-menu-item${isActive ? " active" : ""}`}
                 onClick={() => setMoreOpen(false)}
               >
                 <Settings className="lucide-icon" />
                 <span>Settings</span>
               </NavLink>
-              <button className="more-menu-item more-logout" onClick={() => { setMoreOpen(false); logout(); }}>
+              <button
+                className="more-menu-item more-logout"
+                onClick={() => {
+                  setMoreOpen(false);
+                  logout();
+                }}
+              >
                 <LogOut className="lucide-icon" />
                 <span>Log out</span>
               </button>

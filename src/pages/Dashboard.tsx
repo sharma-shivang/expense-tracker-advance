@@ -245,6 +245,7 @@ export default function Dashboard() {
 return (
             <Link
               to="/budgets"
+             
               className={`alert-banner ${over.length ? "alert-over" : ""}`}
               style={{ display: "block", marginBottom: 16 }}
             >
