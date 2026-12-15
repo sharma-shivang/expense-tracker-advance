@@ -537,13 +537,27 @@ export function initLiquidGlass() {
   const pointer: [number, number] = [vw * 0.7, vh * 0.3];
 
   function resize() {
-    vw = window.innerWidth;
-    vh = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.25 : 1.6);
+    // Match the actual visible viewport (mobile browser toolbars resize this
+    // dynamically) instead of CSS 100vh, which is the *largest* viewport.
+    const vv = window.visualViewport;
+    const viewW = vv ? vv.width : window.innerWidth;
+    const viewH = vv ? vv.height : window.innerHeight;
+    vw = viewW;
+    vh = viewH;
+    const isMobileNow = window.innerWidth <= 768;
+    dpr = Math.min(window.devicePixelRatio || 1, isMobileNow ? 1.25 : 1.6);
+
+    // CSS zoom on <html> (font scale) scales every CSS px, including the
+    // canvas. Divide by the zoom factor so its on-screen box is exactly the
+    // viewport in the same coordinate space as getBoundingClientRect(), while
+    // the shader keeps mapping 1:1 to CSS pixels.
+    const rootZoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const zoom = rootZoom > 0 ? rootZoom : 1;
+    canvas!.style.width = `${viewW / zoom}px`;
+    canvas!.style.height = `${viewH / zoom}px`;
     canvas!.width = Math.max(1, Math.round(vw * dpr));
     canvas!.height = Math.max(1, Math.round(vh * dpr));
     glc.viewport(0, 0, canvas!.width, canvas!.height);
-    refreshRadii();
     if (reducedMotion) scheduleRender();
   }
 
@@ -728,6 +742,7 @@ export function initLiquidGlass() {
     }, 140);
   };
   window.addEventListener("resize", onResize, { passive: true });
+  window.visualViewport?.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("scroll", () => {
     if (reducedMotion) scheduleRender();
   }, { passive: true });
@@ -764,6 +779,16 @@ export function initLiquidGlass() {
     themeT = 0;
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // Font scale changes CSS zoom on <html>; remeasure the viewport right away
+  // so the canvas box doesn't stretch away from the DOM cards.
+  const scaleObserver = new MutationObserver(() => {
+    onResize();
+  });
+  scaleObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-font-scale"],
+  });
 
   // DOM changes (modals, route swaps, menus)
   let scanTimer = 0;

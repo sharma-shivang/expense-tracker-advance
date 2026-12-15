@@ -7,7 +7,10 @@
 /* ---------- WebGL liquid scene ---------- */
 .liquid-canvas {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  /* JS sets exact viewport px (compensating for mobile dynamic viewport and
+     CSS zoom) so the WebGL lens rects line up with DOM cards 1:1. */
   width: 100vw;
   height: 100vh;
   z-index: 0;
