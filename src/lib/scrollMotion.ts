@@ -7,6 +7,11 @@
  * to zero and the spring overshoots and settles — a soft bounce that comes
  * to rest exactly where the element lives. Scrolling back reverses the motion.
  *
+ * Translation + a very gentle scale only (never rotation or layout-size
+ * changes) so the WebGL glass lens can track the exact card rectangle and
+ * stay pixel-aligned while moving. Large containers (for example a long
+ * mobile table) are skipped so the list itself feels stable.
+ *
  * Respects prefers-reduced-motion. Only elements intersecting the viewport
  * (plus a margin) are simulated.
  */
@@ -30,7 +35,6 @@ const SELECTOR = [
   ".stat-card",
   ".budget-card",
   ".rec-card",
-  ".table-wrap",
   ".page-header",
   ".dash-row",
   ".settings-section",
@@ -40,6 +44,18 @@ const SELECTOR = [
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 let started = false;
+let externalDriver = false;
+let wakeForExternal = () => {};
+let stepImpl: (now: number) => void = () => {};
+
+/**
+ * Called by the WebGL render loop so scroll springs update *before* the lens
+ * rects are read and painted, keeping card and reflection in the same frame.
+ */
+export function attachScrollMotionToFrame(onWake?: () => void) {
+  externalDriver = true;
+  if (onWake) wakeForExternal = onWake;
+}
 
 export function initScrollMotion() {
   if (started || prefersReducedMotion) return;
@@ -51,6 +67,7 @@ export function initScrollMotion() {
   let lastFrame = 0;
   let lastY = window.scrollY;
   let drive = 0; // smoothed scroll velocity, roughly -1.5..1.5
+  let hasMotion = false;
 
   const io = new IntersectionObserver(
     (entries) => {
@@ -65,7 +82,7 @@ export function initScrollMotion() {
           writeNode(node);
         }
       }
-      wake();
+      if (!externalDriver) wake();
     },
     { rootMargin: "160px 0px 160px 0px", threshold: 0 }
   );
@@ -74,18 +91,21 @@ export function initScrollMotion() {
     const s = node.s;
     node.el.style.setProperty("--sm-x", `${(s * 0.22).toFixed(2)}px`);
     node.el.style.setProperty("--sm-y", `${s.toFixed(2)}px`);
-    node.el.style.setProperty("--sm-r", `${(s * 0.07).toFixed(3)}deg`);
     node.el.style.setProperty("--sm-s", `${(1 + s * 0.0011).toFixed(4)}`);
   }
 
   let counter = 0;
   function scan() {
     const found = document.querySelectorAll<HTMLElement>(SELECTOR);
+    const maxHeight = Math.max(window.innerHeight * 1.4, 760);
     found.forEach((el) => {
       if (nodes.has(el)) return;
       // Skip nested targets so motion doesn't compound
       const parentTarget = el.parentElement?.closest(SELECTOR);
       if (parentTarget && found.length && (parentTarget as HTMLElement).matches(SELECTOR)) return;
+      // Never spring-transform a container taller than the screen (e.g. a
+      // long transaction table) — it would swing the whole list around.
+      if (el.offsetHeight > maxHeight || el.offsetWidth > window.innerWidth * 2) return;
 
       const i = counter++;
       const dir = i % 4 < 2 ? 1 : -1;
@@ -113,13 +133,17 @@ export function initScrollMotion() {
     });
   }
 
-  function frame(now: number) {
-    raf = 0;
-    const dt = Math.min(Math.max((now - lastFrame) / 1000, 0.001), 0.032);
-    lastFrame = now;
-
+  function step(now: number) {
+    if (!started) return;
     const y = window.scrollY;
     const delta = y - lastY;
+    if (delta === 0 && drive === 0 && !hasMotion) {
+      lastFrame = now;
+      return;
+    }
+
+    const dt = lastFrame ? Math.min(Math.max((now - lastFrame) / 1000, 0.001), 0.032) : 0.016;
+    lastFrame = now;
     lastY = y;
 
     // Raw velocity normalised to "screen-ish" units per frame
@@ -148,27 +172,29 @@ export function initScrollMotion() {
       writeNode(node);
     });
 
-    if (active) {
-      raf = requestAnimationFrame(frame);
-    } else {
-      nodes.forEach((node) => {
-        if (!node.visible) return;
-        if (node.el.style.getPropertyValue("--sm-y") !== "0.00px") writeNode(node);
-      });
-    }
+    hasMotion = active;
+  }
+
+  // Advance the scroll springs. Called by the WebGL loop when attached.
+  stepImpl = step;
+
+  function frame(now: number) {
+    raf = 0;
+    step(now);
+    if (hasMotion) raf = requestAnimationFrame(frame);
   }
 
   function wake() {
+    if (externalDriver) {
+      wakeForExternal();
+      return;
+    }
     if (raf) return;
     lastFrame = performance.now();
     raf = requestAnimationFrame(frame);
   }
 
-  function onScroll() {
-    wake();
-  }
-
-  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scroll", wake, { passive: true });
   window.addEventListener("resize", () => {
     lastY = window.scrollY;
     scan();
@@ -192,4 +218,9 @@ export function initScrollMotion() {
   };
   if (document.body) begin();
   else window.addEventListener("DOMContentLoaded", begin, { once: true });
+}
+
+// Exported step hook used by liquidGlass's single rAF loop.
+export function stepScrollMotion(now: number) {
+  stepImpl(now);
 }

@@ -41,8 +41,41 @@ html.lg-webgl .table-wrap {
   background-color: var(--glass-clear);
 }
 
-html.lg-webgl .responsive-table tr {
-  background-color: var(--glass-clear);
+/* A table nested inside a card (Dashboard → Recent Transactions) is part of
+   that card — it must not paint a second glass panel on top of it. */
+html.lg-webgl .card .table-wrap {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Mobile turns each table row into its own glass card; the wrapping
+   .table-wrap is only a layout container there, never a card/lens itself. */
+@media (max-width: 768px) {
+  html.lg-webgl .table-wrap,
+  html.lg-webgl .card .table-wrap {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  html.lg-webgl .responsive-table tr {
+    background-color: var(--glass-clear);
+  }
+
+  /* Rows inside an existing card are plain list rows, not nested cards. */
+  .card .responsive-table tr,
+  html.lg-webgl .card .responsive-table tr,
+  .card .responsive-table tr:hover {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 0;
+  }
 }
 
 html.lg-webgl .modal-overlay {
@@ -877,6 +910,14 @@ input[type="time"] {
   border-radius: var(--radius);
   box-shadow: var(--glass-shadow), var(--glass-rim);
   padding: 6px 4px;
+}
+
+/* Nested table inside a card: no second card material. */
+.card .table-wrap {
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
 }
 
 table {
@@ -1728,11 +1769,12 @@ tbody tr:last-child td {
 .stagger.stagger-in > *:nth-child(n+8) { transition-delay: 385ms; }
 
 /* ---------- Scroll-velocity spring motion ---------- */
+/* Translation + gentle scale only — no rotation, so the WebGL lens rect
+   (axis-aligned) always stays pixel-aligned with the DOM card. */
 [data-scroll-motion] {
   translate: var(--sm-x, 0px) var(--sm-y, 0px);
-  rotate: var(--sm-r, 0deg);
   scale: var(--sm-s, 1);
-  will-change: translate, rotate;
+  will-change: translate, scale;
 }
 
 .reveal[data-scroll-motion] {
@@ -2570,7 +2612,6 @@ html, body, #root {
 
   [data-scroll-motion] {
     translate: none;
-    rotate: none;
     scale: none;
   }
 
@@ -2944,7 +2985,7 @@ html, body, #root {
   --press-sheen: rgba(255, 255, 255, 0.55);
   --press-glow: rgba(255, 255, 255, 0.62);
   --nav-indicator-glow: rgba(55, 72, 64, 0.16);
-  --modal-tint: rgba(245, 243, 237, 0.84);
+  --modal-tint: rgba(248, 246, 240, 0.93);
   --modal-veil: rgba(15, 25, 22, 0.48);
 }
 
@@ -2952,7 +2993,7 @@ html, body, #root {
   --press-sheen: rgba(255, 255, 255, 0.18);
   --press-glow: rgba(150, 232, 214, 0.28);
   --nav-indicator-glow: rgba(0, 0, 0, 0.42);
-  --modal-tint: rgba(15, 28, 26, 0.88);
+  --modal-tint: rgba(14, 26, 24, 0.94);
   --modal-veil: rgba(3, 8, 7, 0.68);
 }
 
@@ -3165,8 +3206,8 @@ html, body, #root {
   transform: translateX(2px);
 }
 
-.has-glass-indicator .sidebar nav a.active,
-.has-glass-indicator .sidebar nav a.active:hover {
+.sidebar nav.has-glass-indicator a.active,
+.sidebar nav.has-glass-indicator a.active:hover {
   background-color: transparent;
   background-image: none;
   border-color: transparent;
@@ -3201,6 +3242,19 @@ html, body, #root {
 
 .has-glass-indicator .bottom-nav-item.active::after {
   opacity: 0;
+}
+
+/* While the More sheet is open, only the More trigger reads as active. */
+.bottom-nav[data-more-open="true"] > a.bottom-nav-item.active {
+  color: var(--text-muted);
+}
+
+.bottom-nav[data-more-open="true"] > a.bottom-nav-item.active .lucide-icon {
+  transform: none;
+}
+
+.bottom-nav[data-more-open="true"] > a.bottom-nav-item.active > span {
+  transform: none;
 }
 
 .seg {
@@ -3350,6 +3404,16 @@ input[type="checkbox"]:active {
 .split-me input[type="checkbox"]::before {
   width: 8px;
   height: 7px;
+}
+
+.split-me.lg-check-pop input[type="checkbox"] {
+  animation: checkboxPop 0.42s var(--spring-soft);
+}
+
+@keyframes checkboxPop {
+  0% { scale: 0.82; }
+  55% { scale: 1.14; }
+  100% { scale: 1; }
 }
 
 input,
@@ -3946,6 +4010,7 @@ html.lg-webgl .modal,
   .error-banner,
   .icon-option.selected,
   select.lg-value-changed,
+  .split-me.lg-check-pop input[type="checkbox"],
   details[open] > *:not(summary),
   .switch.lg-check-pop .switch-slider::before,
   .more-menu,
@@ -4005,7 +4070,8 @@ html.lg-webgl .modal,
     scale: none !important;
   }
 
-  .more-menu-scrim {
+  .more-menu-scrim,
+  .modal-overlay.lg-modal-ghost {
     display: none;
   }
 }

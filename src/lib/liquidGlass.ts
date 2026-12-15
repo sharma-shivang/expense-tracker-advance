@@ -14,7 +14,9 @@
  * or if the user prefers reduced transparency.
  */
 
-const MAX_LENSES = 36;
+import { attachScrollMotionToFrame, stepScrollMotion } from "./scrollMotion";
+
+const MAX_LENSES = 48;
 
 const VERT_SRC = `
 attribute vec2 aPos;
@@ -228,6 +230,33 @@ type Palette = {
   dark: boolean;
 };
 
+function mixPalette(a: Palette, b: Palette, t: number): Palette {
+  const m3 = (x: RGB, y: RGB): RGB => [
+    x[0] + (y[0] - x[0]) * t,
+    x[1] + (y[1] - x[1]) * t,
+    x[2] + (y[2] - x[2]) * t,
+  ];
+  const m4 = (x: RGBA, y: RGBA): RGBA => [
+    x[0] + (y[0] - x[0]) * t,
+    x[1] + (y[1] - x[1]) * t,
+    x[2] + (y[2] - x[2]) * t,
+    x[3] + (y[3] - x[3]) * t,
+  ];
+  return {
+    bgA: m3(a.bgA, b.bgA),
+    bgB: m3(a.bgB, b.bgB),
+    accent: m3(a.accent, b.accent),
+    caustic: m3(a.caustic, b.caustic),
+    rim: m3(a.rim, b.rim),
+    orb1: m4(a.orb1, b.orb1),
+    orb2: m4(a.orb2, b.orb2),
+    orb3: m4(a.orb3, b.orb3),
+    orb4: m4(a.orb4, b.orb4),
+    tint: m4(a.tint, b.tint),
+    dark: t > 0.5 ? b.dark : a.dark,
+  };
+}
+
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 function hexToRgb(hex: string): RGB | null {
@@ -416,6 +445,7 @@ const SELECTOR = [
 
 type LensEntry = {
   radius: number;
+  visible: boolean;
 };
 
 let started = false;
@@ -488,8 +518,21 @@ export function initLiquidGlass() {
   let vw = window.innerWidth;
   let vh = window.innerHeight;
   let palette = readPalette();
+  let themeFrom = palette;
+  let themeTarget = palette;
+  let themeT = 1;
 
   const tracked = new Map<HTMLElement, LensEntry>();
+  const visibility = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        const lens = tracked.get(entry.target as HTMLElement);
+        if (lens) lens.visible = entry.isIntersecting;
+      }
+      if (reducedMotion) scheduleRender();
+    },
+    { rootMargin: "180px 0px" }
+  );
   const pointerTarget: [number, number] = [vw * 0.7, vh * 0.3];
   const pointer: [number, number] = [vw * 0.7, vh * 0.3];
 
@@ -524,16 +567,32 @@ export function initLiquidGlass() {
     return true;
   }
 
-  function scan() {
+  function candidate(el: HTMLElement, mobile: boolean): boolean {
+    // Desktop tables are a single glass panel; individual rows only become
+    // glass cards (and lenses) in the mobile card layout, and never when
+    // nested inside an already-glass card.
+    if (el.matches(".responsive-table tr")) {
+      if (!mobile || el.closest(".card")) return false;
+    }
+    if (el.matches(".table-wrap") && el.closest(".card")) return false;
+    return true;
+  }
+
+  function scan(recheckEligibility = false) {
+    const mobile = window.matchMedia("(max-width: 768px)").matches;
+    tracked.forEach((_, el) => {
+      if (!el.isConnected || !candidate(el, mobile) || (recheckEligibility && !eligible(el))) {
+        visibility.unobserve(el);
+        tracked.delete(el);
+      }
+    });
     document.querySelectorAll<HTMLElement>(SELECTOR).forEach((el) => {
       if (!el.isConnected || tracked.has(el)) return;
-      if (tracked.size >= MAX_LENSES * 2) return;
-      if (!eligible(el)) return;
+      if (!candidate(el, mobile) || !eligible(el)) return;
       const cs = getComputedStyle(el);
-      tracked.set(el, { radius: parseFloat(cs.borderTopLeftRadius) || 0 });
-    });
-    tracked.forEach((_, el) => {
-      if (!el.isConnected) tracked.delete(el);
+      const entry: LensEntry = { radius: parseFloat(cs.borderTopLeftRadius) || 0, visible: true };
+      tracked.set(el, entry);
+      visibility.observe(el);
     });
     if (reducedMotion) scheduleRender();
   }
@@ -544,7 +603,7 @@ export function initLiquidGlass() {
   function collectLenses(): DrawLens[] {
     lensList.length = 0;
     tracked.forEach((entry, el) => {
-      if (!el.isConnected) return;
+      if (!el.isConnected || !entry.visible) return;
       const rect = el.getBoundingClientRect();
       if (rect.width < 20 || rect.height < 20) return;
       if (rect.bottom < -6 || rect.top > vh + 6 || rect.right < -6 || rect.left > vw + 6) return;
@@ -552,7 +611,10 @@ export function initLiquidGlass() {
       const h = rect.height;
       const x = rect.left;
       const yGL = vh - rect.bottom; // GL origin bottom-left
-      lensList.push({ x, y: yGL, w, h, r: clamp(entry.radius, 0, Math.min(w, h) / 2) });
+      // Match the painted corner radius under CSS zoom (font scale) and the
+      // subtle scroll-motion scale.
+      const scale = el.offsetWidth > 0 ? rect.width / el.offsetWidth : 1;
+      lensList.push({ x, y: yGL, w, h, r: clamp(entry.radius * scale, 0, Math.min(w, h) / 2) });
     });
     // Draw biggest first so nested smaller surfaces sit on top
     lensList.sort((a, b) => b.w * b.h - a.w * a.h);
@@ -563,9 +625,18 @@ export function initLiquidGlass() {
   const startTime = performance.now();
   let raf = 0;
   let pending = 0;
+  let lastDraw = 0;
 
   function draw(now: number) {
     if (document.hidden) return;
+    const dt = lastDraw ? Math.min(Math.max((now - lastDraw) / 1000, 0.001), 0.05) : 0.016;
+    lastDraw = now;
+    if (themeT < 1) {
+      themeT = Math.min(1, themeT + dt / 0.62);
+      const eased = themeT * themeT * (3 - 2 * themeT);
+      palette = mixPalette(themeFrom, themeTarget, eased);
+      if (themeT >= 1) palette = themeTarget;
+    }
     const time = reducedMotion ? 0 : (now - startTime) / 1000;
 
     if (!reducedMotion) {
@@ -618,6 +689,9 @@ export function initLiquidGlass() {
   function loop(now: number) {
     raf = 0;
     if (document.hidden) return;
+    // Update scroll-spring transforms first so the lens rects below are read
+    // from the exact same frame that the DOM cards are painted in.
+    stepScrollMotion(now);
     draw(now);
     raf = requestAnimationFrame(loop);
   }
@@ -641,7 +715,19 @@ export function initLiquidGlass() {
   }
 
   // ---- Events ----
-  window.addEventListener("resize", resize, { passive: true });
+  let resizeScanTimer = 0;
+  const onResize = () => {
+    resize();
+    // Lay out/eligibility changes across the mobile breakpoint (e.g. rows
+    // gaining or losing their glass card material) need a fresh scan.
+    if (resizeScanTimer) clearTimeout(resizeScanTimer);
+    resizeScanTimer = window.setTimeout(() => {
+      resizeScanTimer = 0;
+      refreshRadii();
+      scan(true);
+    }, 140);
+  };
+  window.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("scroll", () => {
     if (reducedMotion) scheduleRender();
   }, { passive: true });
@@ -656,15 +742,26 @@ export function initLiquidGlass() {
     if (document.hidden) stopLoop();
     else {
       palette = readPalette();
+      themeTarget = palette;
+      themeT = 1;
       if (reducedMotion) scheduleRender();
       else startLoop();
     }
   });
 
-  // Theme switches
+  // Theme switches — ease the shader palette across ~0.6s instead of snapping.
   const themeObserver = new MutationObserver(() => {
-    palette = readPalette();
-    if (reducedMotion) scheduleRender();
+    const next = readPalette();
+    if (reducedMotion) {
+      palette = next;
+      themeTarget = next;
+      themeT = 1;
+      scheduleRender();
+      return;
+    }
+    themeFrom = palette;
+    themeTarget = next;
+    themeT = 0;
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
@@ -688,6 +785,8 @@ export function initLiquidGlass() {
   canvas.addEventListener("webglcontextrestored", () => {
     document.documentElement.classList.add("lg-webgl", "lg-scene");
     palette = readPalette();
+    themeTarget = palette;
+    themeT = 1;
     resize();
     if (!reducedMotion) startLoop();
   });
@@ -696,5 +795,8 @@ export function initLiquidGlass() {
   scan();
   refreshRadii();
   draw(performance.now());
-  if (!reducedMotion) startLoop();
+  if (!reducedMotion) {
+    attachScrollMotionToFrame();
+    startLoop();
+  }
 }

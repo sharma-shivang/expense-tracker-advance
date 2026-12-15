@@ -68,14 +68,28 @@ export function useGlassIndicator<T extends HTMLElement>(
     const measure = (): Geo | null => {
       const active = getActiveRef.current();
       if (!active || !container.contains(active)) return null;
+
+      const w = active.offsetWidth;
+      const h = active.offsetHeight;
       const c = container.getBoundingClientRect();
+      if (w < 2 || h < 2 || c.width < 2) return null;
+
+      // Use painted centers (so subpixel flex spacing is exact, and a pressed
+      // item's own scale around its center does not shift the target), compensated
+      // for effective zoom/transform scale so values stay in local CSS pixels.
       const r = active.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2 || c.width < 2) return null;
+      const scaleX = container.offsetWidth ? c.width / container.offsetWidth : 1;
+      const scaleY = container.offsetHeight ? c.height / container.offsetHeight : 1;
+      if (!scaleX || !scaleY) return null;
+
+      const cs = getComputedStyle(container);
+      const borderL = parseFloat(cs.borderLeftWidth) || 0;
+      const borderT = parseFloat(cs.borderTopWidth) || 0;
       return {
-        x: r.left - c.left + container.scrollLeft,
-        y: r.top - c.top + container.scrollTop,
-        w: r.width,
-        h: r.height,
+        x: (r.left + r.width / 2 - c.left) / scaleX - borderL - w / 2,
+        y: (r.top + r.height / 2 - c.top) / scaleY - borderT - h / 2,
+        w,
+        h,
       };
     };
 

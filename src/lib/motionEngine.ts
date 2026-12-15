@@ -197,6 +197,7 @@ export function initMotionEngine() {
   // successful save), replay its exit on a short-lived frozen clone.
   if (typeof MutationObserver !== "undefined") {
     const ghostObserver = new MutationObserver((records) => {
+      if (prefersReducedMotion) return;
       for (const rec of records) {
         for (const node of Array.from(rec.removedNodes)) {
           if (!(node instanceof HTMLElement)) continue;

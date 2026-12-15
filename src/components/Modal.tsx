@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
@@ -29,6 +30,7 @@ type DragState = {
 
 export default function Modal({ title, onClose, children }: ModalProps) {
   const [closing, setClosing] = useState(false);
+  const titleId = useId();
   const overlayRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -46,19 +48,43 @@ export default function Modal({ title, onClose, children }: ModalProps) {
       finish();
       return;
     }
-    closeTimer.current = window.setTimeout(finish, 210);
+    closeTimer.current = window.setTimeout(finish, 230);
   }, []);
 
   useEffect(() => {
     return () => window.clearTimeout(closeTimer.current);
   }, []);
 
-  // Escape closes; body scroll locks behind the overlay.
+  // Escape closes, Tab is trapped inside the dialog, and body scroll locks.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         requestClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const modal = modalRef.current;
+      if (!modal) return;
+      const focusables = Array.from(
+        modal.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getClientRects().length > 0);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        modal.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const current = document.activeElement;
+      if (!e.shiftKey && (current === last || current === modal || !modal.contains(current))) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && (current === first || current === modal || !modal.contains(current))) {
+        e.preventDefault();
+        last.focus();
       }
     };
     document.addEventListener("keydown", onKey);
@@ -174,6 +200,7 @@ export default function Modal({ title, onClose, children }: ModalProps) {
         className="modal"
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         tabIndex={-1}
         onClickCapture={onModalClickCapture}
       >
@@ -195,7 +222,7 @@ export default function Modal({ title, onClose, children }: ModalProps) {
         >
           <X className="lucide-icon" />
         </button>
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         {children}
       </div>
     </div>

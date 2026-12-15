@@ -75,7 +75,16 @@ export default function Layout() {
   useGlassIndicator(
     bottomNavRef,
     bottomIndicatorRef,
-    () => bottomNavRef.current?.querySelector<HTMLElement>(".bottom-nav-item.active") ?? null,
+    () => {
+      const nav = bottomNavRef.current;
+      if (!nav) return null;
+      // While the More sheet is open it takes the indicator even if the
+      // current route item is also active underneath.
+      if (moreOpen) {
+        return nav.querySelector<HTMLElement>(".bottom-nav-more > button.active");
+      }
+      return nav.querySelector<HTMLElement>(".bottom-nav-item.active");
+    },
     [location.pathname, moreOpen],
     14
   );
@@ -185,7 +194,12 @@ export default function Layout() {
           aria-hidden="true"
         />
       )}
-      <nav className="bottom-nav" aria-label="Mobile navigation" ref={bottomNavRef}>
+      <nav
+        className="bottom-nav"
+        aria-label="Mobile navigation"
+        ref={bottomNavRef}
+        data-more-open={moreOpen ? "true" : undefined}
+      >
         <span
           ref={bottomIndicatorRef}
           className="glass-nav-indicator"
@@ -194,7 +208,6 @@ export default function Layout() {
         <NavLink
           to="/"
           end
-         
           className={({ isActive }) => `bottom-nav-item${isActive ? " active" : ""}`}
         >
           <LayoutDashboard className="lucide-icon" />
@@ -202,7 +215,6 @@ export default function Layout() {
         </NavLink>
         <NavLink
           to="/expenses"
-         
           className={({ isActive }) => `bottom-nav-item${isActive ? " active" : ""}`}
         >
           <Receipt className="lucide-icon" />
@@ -236,7 +248,7 @@ export default function Layout() {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                 
+                  role="menuitem"
                   className={({ isActive }) => `more-menu-item${isActive ? " active" : ""}`}
                   onClick={() => setMoreOpen(false)}
                 >
@@ -246,7 +258,7 @@ export default function Layout() {
               ))}
               <NavLink
                 to="/settings"
-               
+                role="menuitem"
                 className={({ isActive }) => `more-menu-item${isActive ? " active" : ""}`}
                 onClick={() => setMoreOpen(false)}
               >
@@ -254,6 +266,7 @@ export default function Layout() {
                 <span>Settings</span>
               </NavLink>
               <button
+                role="menuitem"
                 className="more-menu-item more-logout"
                 onClick={() => {
                   setMoreOpen(false);
