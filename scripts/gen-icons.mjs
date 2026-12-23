@@ -1,5 +1,5 @@
 /**
- * Generates the PWA / touch icons from public/favicon.svg using a local
+ * Generates the PWA / touch icons from public/favicon-dark.svg using a local
  * headless Chrome/Chromium (set CHROME_BIN if it is not auto-detected).
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 
 const root = process.cwd();
-const masterPath = join(root, "public", "favicon.svg");
+const masterPath = join(root, "public", "favicon-dark.svg");
 const outDir = join(root, "public", "icons");
 mkdirSync(outDir, { recursive: true });
 
@@ -16,7 +16,7 @@ function fullBleedSvg(src, scale) {
   const start = src.indexOf("  <!-- warm bone tile -->");
   const innerStart = src.indexOf("  <!-- sketchy shadow under the dollar -->");
   const end = src.indexOf("</svg>");
-  if (start < 0 || innerStart < 0 || end < 0) throw new Error("Unexpected favicon.svg structure");
+  if (start < 0 || innerStart < 0 || end < 0) throw new Error("Unexpected favicon-dark.svg structure");
   const head = src.slice(0, start);
   const inner = src.slice(innerStart, end);
   const tile = [
@@ -74,10 +74,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const master = readFileSync(masterPath, "utf8");
 const jobs = [
-  ["icon-192.png", 192, master],
-  ["icon-512.png", 512, master],
-  ["icon-maskable-512.png", 512, fullBleedSvg(master, 0.88)],
-  ["apple-touch-icon-180.png", 180, fullBleedSvg(master, 0.94)],
+  ["icon-192-dark.png", 192, master],
+  ["icon-512-dark.png", 512, master],
+  ["icon-maskable-512-dark.png", 512, fullBleedSvg(master, 0.88)],
+  ["apple-touch-icon-180-dark.png", 180, fullBleedSvg(master, 0.94)],
 ];
 
 const chromeBin = findChrome();

@@ -4,7 +4,7 @@
 export default function BrandMark({ className = "" }: { className?: string }) {
   return (
     <img
-      src="/favicon.svg"
+      src="/favicon-dark.svg"
       alt=""
       aria-hidden="true"
       draggable={false}

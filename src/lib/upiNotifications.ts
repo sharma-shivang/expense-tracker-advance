@@ -27,7 +27,7 @@ function fireAutoSaveNotification(n: UpiNotification) {
     const note = new Notification(n.title, {
       body: n.body,
       tag: `upi-${n._id}`,
-      icon: "/icons/icon-192.png",
+      icon: "/icons/icon-192-dark.png",
     });
     note.onclick = () => {
       window.focus();
