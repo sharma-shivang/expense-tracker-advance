@@ -76,97 +76,6 @@ html.lg-webgl .modal-overlay {
 }
 
 :root {
-  /* ---------- Light · warm bone & sea glass ---------- */
-  color-scheme: light;
-  --bg: #e9e7df;
-  --bg-elev: #f5f3ed;
-
-  --violet: #1f6f5f;
-  --violet-2: #2a8170;
-  --violet-deep: #18594c;
-  --cyan: #3f7f8f;
-  --cyan-2: #4f93a3;
-
-  --surface: rgba(255, 255, 255, 0.42);
-  --surface-2: rgba(255, 255, 255, 0.28);
-  --glass: rgba(255, 255, 255, 0.42);
-  --glass-strong: rgba(255, 255, 255, 0.62);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --border: rgba(29, 42, 39, 0.14);
-  --divider: rgba(29, 42, 39, 0.09);
-  --hover-tint: rgba(31, 111, 95, 0.06);
-
-  --text: #1d2a27;
-  --text-muted: #5f6f6a;
-  --primary: #1f6f5f;
-  --primary-hover: #18594c;
-  --primary-active: #12473d;
-  --primary-soft: rgba(31, 111, 95, 0.12);
-  --primary-grad: linear-gradient(135deg, #2f8f78 0%, #1f6f5f 60%, #175a4c 100%);
-  --primary-contrast: #f2fff9;
-  --secondary: #b7792f;
-  --secondary-soft: rgba(183, 121, 47, 0.14);
-  --info: #3f6f8f;
-
-  --danger: #b4483c;
-  --danger-bright: #9a3a30;
-  --danger-soft: rgba(180, 72, 60, 0.13);
-  --success: #2f7d5a;
-  --success-bright: #256a4b;
-  --success-soft: rgba(47, 125, 90, 0.13);
-  --warning: #a8712a;
-  --warning-soft: rgba(168, 113, 42, 0.15);
-
-  /* Glass material */
-  --glass-tint: rgba(255, 255, 255, 0.42);
-  --glass-tint-strong: rgba(255, 255, 255, 0.62);
-  /* Crystal-clear surface used when the WebGL lens engine is active */
-  --glass-clear: rgba(255, 255, 255, 0.08);
-  --glass-clear-strong: rgba(255, 255, 255, 0.14);
-  --glass-rim: inset 0 1px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(29, 42, 39, 0.07),
-    inset 1px 0 1px rgba(255, 255, 255, 0.5), inset -1px 0 1px rgba(255, 255, 255, 0.5);
-  --glass-rim-soft: inset 0 1px 1px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(29, 42, 39, 0.05);
-  --glass-shadow: 0 18px 40px rgba(55, 72, 64, 0.16), 0 2px 8px rgba(55, 72, 64, 0.08);
-  --glass-shadow-hover: 0 24px 54px rgba(55, 72, 64, 0.22), 0 4px 12px rgba(55, 72, 64, 0.1);
-  --glass-shadow-sm: 0 10px 24px rgba(55, 72, 64, 0.12), 0 1px 4px rgba(55, 72, 64, 0.06);
-  --glass-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.55) 0%,
-    rgba(255, 255, 255, 0.12) 30%,
-    rgba(255, 255, 255, 0) 58%
-  );
-  --field-tint: rgba(255, 255, 255, 0.36);
-  --field-inset: inset 0 2px 6px rgba(55, 72, 64, 0.1), inset 0 -1px 1px rgba(255, 255, 255, 0.7);
-  --btn-tint: rgba(255, 255, 255, 0.4);
-  --btn-shadow: 0 8px 18px rgba(55, 72, 64, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.8),
-    inset 0 -1px 1px rgba(29, 42, 39, 0.05);
-  --primary-shadow: 0 10px 24px rgba(31, 111, 95, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.4),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.16);
-
-  --glass-income: linear-gradient(135deg, rgba(118, 178, 148, 0.32), rgba(255, 255, 255, 0.18));
-  --glass-expense: linear-gradient(135deg, rgba(196, 128, 103, 0.27), rgba(255, 255, 255, 0.16));
-  --glass-balance: linear-gradient(135deg, rgba(124, 164, 190, 0.27), rgba(255, 255, 255, 0.16));
-
-  --overlay-bg: rgba(20, 32, 28, 0.32);
-  --knob: linear-gradient(145deg, #ffffff 0%, #e7e4da 100%);
-  --focus-ring: rgba(31, 111, 95, 0.28);
-
-  /* Aura */
-  --orb-1: rgba(151, 190, 166, 0.55);
-  --orb-2: rgba(150, 190, 210, 0.5);
-  --orb-3: rgba(232, 196, 154, 0.48);
-  --orb-4: rgba(205, 160, 166, 0.42);
-
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --radius: 24px;
-  --radius-sm: 14px;
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
   /* ---------- Dark · pine, jade & brass ---------- */
   color-scheme: dark;
   --bg: #0d1816;
@@ -244,6 +153,15 @@ html.lg-webgl .modal-overlay {
   --orb-2: rgba(38, 84, 96, 0.36);
   --orb-3: rgba(120, 88, 40, 0.3);
   --orb-4: rgba(110, 55, 66, 0.28);
+
+  --doodle-jade: rgba(127, 214, 192, 0.26);
+  --doodle-cool: rgba(111, 179, 196, 0.22);
+  --doodle-brass: rgba(224, 178, 103, 0.24);
+  --doodle-wash: rgba(127, 214, 192, 0.08);
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --radius: 24px;
+  --radius-sm: 14px;
 }
 
 * {
@@ -270,22 +188,10 @@ html[data-font-scale="lg"] {
   zoom: 1.125;
 }
 
-/* Warm coastal mesh behind the glass */
+/* Deep pine mesh behind the glass */
 body {
   margin: 0;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background:
-    radial-gradient(1000px 700px at 10% -10%, rgba(168, 199, 175, 0.75), transparent 60%),
-    radial-gradient(900px 650px at 100% 0%, rgba(167, 201, 216, 0.65), transparent 58%),
-    radial-gradient(1100px 800px at 0% 110%, rgba(232, 199, 160, 0.6), transparent 62%),
-    radial-gradient(950px 700px at 105% 108%, rgba(214, 176, 178, 0.5), transparent 58%),
-    linear-gradient(160deg, #efede6 0%, #e7e5dc 55%, #e2e3da 100%);
-  background-attachment: fixed;
-  color: var(--text);
-  transition: background 0.3s ease, color 0.3s ease;
-}
-
-[data-theme="dark"] body {
   background:
     radial-gradient(1000px 700px at 10% -10%, rgba(31, 111, 95, 0.35), transparent 60%),
     radial-gradient(900px 650px at 100% 0%, rgba(46, 95, 110, 0.3), transparent 58%),
@@ -293,6 +199,8 @@ body {
     radial-gradient(950px 700px at 105% 108%, rgba(110, 55, 66, 0.2), transparent 58%),
     linear-gradient(160deg, #0f1c19 0%, #0b1513 60%, #0a1211 100%);
   background-attachment: fixed;
+  color: var(--text);
+  transition: background 0.3s ease, color 0.3s ease;
 }
 
 a {
@@ -321,11 +229,66 @@ a {
   background-clip: padding-box;
 }
 
+/* ---------- Doodle wallpaper ---------- */
+/* Sits above the WebGL scene / dollar fallback but below the app shell, so
+   the hand-drawn finance motifs show on every page and behind every glass
+   panel. Purely decorative and static. */
+.doodle-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* When WebGL bakes the doodle tile into its scene shader (before the dollar),
+   hide the DOM copy to avoid double-painting it. */
+html.lg-doodle-gl .doodle-bg {
+  display: none;
+}
+
+.doodle-bg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* These classes are reused through <use> shadow trees, so they are declared
+   globally (descendant selectors from .doodle-bg do not cross that boundary). */
+.doodle-ink,
+.doodle-cool,
+.doodle-brass {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.doodle-ink {
+  stroke: var(--doodle-jade);
+}
+
+.doodle-cool {
+  stroke: var(--doodle-cool);
+  stroke-width: 1.9;
+}
+
+.doodle-brass {
+  stroke: var(--doodle-brass);
+  stroke-width: 1.9;
+}
+
+.doodle-wash {
+  fill: var(--doodle-wash);
+  stroke: none;
+}
+
 /* ---------- Ambient background · green 3D dollar ---------- */
+/* Above the doodle wallpaper, below the app shell. */
 .dollar-bg {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 2;
   pointer-events: none;
   overflow: hidden;
   display: flex;
@@ -404,7 +367,7 @@ a {
   display: flex;
   min-height: 100vh;
   position: relative;
-  z-index: 1;
+  z-index: 3;
 }
 
 .sidebar {
@@ -439,38 +402,20 @@ a {
   white-space: nowrap;
 }
 
+.brand-mark {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+  user-select: none;
+}
+
 .sidebar .brand .logo {
   width: 34px;
   height: 34px;
-  padding: 7px;
   border-radius: 11px;
-  background: var(--primary-grad);
-  color: var(--primary-contrast);
-  box-shadow: var(--primary-shadow);
-  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.18);
 }
 
-.sidebar .theme-toggle.sidebar-theme-toggle {
-  margin-left: auto;
-  padding: 6px;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--text-muted);
-}
-
-.sidebar .theme-toggle.sidebar-theme-toggle:hover {
-  background-color: var(--btn-tint);
-  border-color: var(--glass-border);
-  box-shadow: var(--btn-shadow);
-  color: var(--text);
-  filter: none;
-}
 
 .sidebar nav {
   display: flex;
@@ -1581,7 +1526,7 @@ tbody tr:last-child td {
   justify-content: center;
   padding: 24px;
   position: relative;
-  z-index: 1;
+  z-index: 3;
 }
 
 .auth-card {
@@ -1601,13 +1546,11 @@ tbody tr:last-child td {
 }
 
 .auth-card .auth-brand .logo {
-  width: 64px;
-  height: 64px;
-  padding: 14px;
-  border-radius: 20px;
-  background: var(--primary-grad);
-  color: var(--primary-contrast);
-  box-shadow: var(--primary-shadow);
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  margin: 0 auto;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.2);
 }
 
 .auth-card .auth-brand h1 {
@@ -1637,7 +1580,6 @@ tbody tr:last-child td {
   font-weight: 700;
 }
 
-.theme-toggle,
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -1655,19 +1597,16 @@ tbody tr:last-child td {
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.theme-toggle .lucide-icon,
 .icon-btn .lucide-icon {
   width: 18px;
   height: 18px;
 }
 
-.theme-toggle:hover,
 .icon-btn:hover {
   color: var(--text);
   filter: brightness(1.03);
 }
 
-.theme-toggle:active,
 .icon-btn:active {
   box-shadow: var(--field-inset);
 }
@@ -2168,9 +2107,11 @@ html, body, #root {
     gap: 8px;
   }
 
-  .mobile-header-brand .lucide-icon {
-    width: 22px;
-    height: 22px;
+  .mobile-header-brand .mobile-header-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.18);
   }
 
   .mobile-header-title {
@@ -3180,14 +3121,6 @@ html, body, #root {
 :root {
   --spring-snappy: cubic-bezier(0.22, 1.35, 0.36, 1);
   --spring-soft: cubic-bezier(0.34, 1.45, 0.64, 1);
-  --press-sheen: rgba(255, 255, 255, 0.55);
-  --press-glow: rgba(255, 255, 255, 0.62);
-  --nav-indicator-glow: rgba(55, 72, 64, 0.16);
-  --modal-tint: rgba(248, 246, 240, 0.93);
-  --modal-veil: rgba(15, 25, 22, 0.48);
-}
-
-[data-theme="dark"] {
   --press-sheen: rgba(255, 255, 255, 0.18);
   --press-glow: rgba(150, 232, 214, 0.28);
   --nav-indicator-glow: rgba(0, 0, 0, 0.42);
@@ -3269,7 +3202,6 @@ html, body, #root {
 .btn,
 .action-btn,
 .icon-btn,
-.theme-toggle,
 .seg-btn,
 .icon-option,
 .sidebar nav a,
@@ -3297,8 +3229,6 @@ html, body, #root {
 .action-btn:active,
 .icon-btn.lg-pressed,
 .icon-btn:active,
-.theme-toggle.lg-pressed,
-.theme-toggle:active,
 .seg-btn.lg-pressed,
 .seg-btn:active,
 .icon-option.lg-pressed,
@@ -3775,43 +3705,6 @@ tbody tr {
   transition: background-color 0.22s ease;
 }
 
-/* ---------- Theme toggle icon morph ---------- */
-.theme-icon-stack {
-  position: relative;
-  display: inline-flex;
-  width: 18px;
-  height: 18px;
-}
-
-.theme-icon {
-  position: absolute;
-  inset: 0;
-  width: 18px;
-  height: 18px;
-  transition:
-    transform 0.55s var(--spring-snappy),
-    opacity 0.3s ease;
-}
-
-.theme-icon-sun {
-  transform: rotate(0deg) scale(1);
-  opacity: 1;
-}
-
-.theme-icon-moon {
-  transform: rotate(-90deg) scale(0.35);
-  opacity: 0;
-}
-
-.theme-toggle[data-mode="dark"] .theme-icon-sun {
-  transform: rotate(90deg) scale(0.35);
-  opacity: 0;
-}
-
-.theme-toggle[data-mode="dark"] .theme-icon-moon {
-  transform: rotate(0deg) scale(1);
-  opacity: 1;
-}
 
 /* ---------- Directional page transitions ---------- */
 .page-enter {
@@ -4229,7 +4122,6 @@ html.lg-webgl .modal,
   .btn,
   .action-btn,
   .icon-btn,
-  .theme-toggle,
   .seg-btn,
   .icon-option,
   .sidebar nav a,
@@ -4252,7 +4144,6 @@ html.lg-webgl .modal,
   .btn.lg-pressed,
   .action-btn.lg-pressed,
   .icon-btn.lg-pressed,
-  .theme-toggle.lg-pressed,
   .seg-btn.lg-pressed,
   .icon-option.lg-pressed,
   .bottom-nav-item.lg-pressed,

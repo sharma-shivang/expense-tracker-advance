@@ -7,9 +7,9 @@ import QuickAdd from "./QuickAdd";
 import QuickAddGate from "./QuickAddGate";
 import GlobalReveal from "./GlobalReveal";
 import ScrollProgress from "./ScrollProgress";
-import ThemeToggle from "./ThemeToggle";
 import { useGlassIndicator } from "../lib/useGlassIndicator";
 import { usePresence } from "../lib/usePresence";
+import BrandMark from "./BrandMark";
 import {
   LayoutDashboard,
   Receipt,
@@ -21,7 +21,6 @@ import {
   Settings,
   LogOut,
   User,
-  DollarSign,
   Plus,
   MoreHorizontal,
   HandCoins,
@@ -135,9 +134,8 @@ export default function Layout() {
       <ScrollProgress />
       <aside className="sidebar">
         <div className="brand">
-          <DollarSign className="logo" />
+          <BrandMark className="logo" />
           <span>Expense Tracker</span>
-          <ThemeToggle className="sidebar-theme-toggle" />
         </div>
         <nav ref={sideNavRef}>
           <span
@@ -176,11 +174,8 @@ export default function Layout() {
       <div className="mobile-content">
         <header className="mobile-header">
           <div className="mobile-header-brand">
-            <DollarSign className="lucide-icon" style={{ color: "var(--primary)" }} />
+            <BrandMark className="mobile-header-logo" />
             <span className="mobile-header-title">Expense Tracker</span>
-          </div>
-          <div className="mobile-header-actions">
-            <ThemeToggle />
           </div>
         </header>
         <main className="main">

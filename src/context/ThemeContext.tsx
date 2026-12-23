@@ -1,12 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-type Theme = "light" | "dark";
 type FontScale = "sm" | "md" | "lg";
 
 interface ThemeContextValue {
-  theme: Theme;
-  toggleTheme: () => void;
-  setTheme: (t: Theme) => void;
   fontScale: FontScale;
   setFontScale: (s: FontScale) => void;
 }
@@ -14,11 +10,16 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem("theme");
-    if (saved === "light" || saved === "dark") return saved;
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  // The app is dark-only; keep the attribute for selectors that depend on it
+  // and clear any stale light-theme preference from older versions.
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", "dark");
+    try {
+      localStorage.removeItem("theme");
+    } catch {
+      // storage can be unavailable; the page is already dark by default
+    }
+  }, []);
 
   const [fontScale, setFontScale] = useState<FontScale>(() => {
     const saved = localStorage.getItem("fontScale");
@@ -27,19 +28,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
-  }, [theme]);
-
-  useEffect(() => {
     document.documentElement.setAttribute("data-font-scale", fontScale);
     localStorage.setItem("fontScale", fontScale);
   }, [fontScale]);
 
-  const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
-
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, fontScale, setFontScale }}>
+    <ThemeContext.Provider value={{ fontScale, setFontScale }}>
       {children}
     </ThemeContext.Provider>
   );

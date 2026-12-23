@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { DollarSign } from "lucide-react";
+import BrandMark from "../components/BrandMark";
 
 export default function Login() {
   const { login } = useAuth();
@@ -40,7 +40,7 @@ export default function Login() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <DollarSign className="logo" />
+          <BrandMark className="logo" />
           <h1>Expense Tracker</h1>
           <p>Welcome back! Log in to your account.</p>
         </div>

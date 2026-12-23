@@ -60,6 +60,18 @@ uniform vec4 uOrb4;
 uniform float uSpin;
 uniform float uLoading;
 uniform sampler2D uDollarTex;
+uniform sampler2D uDoodleTex;
+uniform float uDoodleOn;
+
+const float DOODLE_TILE = 440.0;
+
+// Hand-drawn doodle wallpaper sampled from the live DoodleBackground SVG.
+// Drawn before the dollar so the coin sits above the doodles.
+vec3 drawDoodle(vec3 base, vec2 frag) {
+  if (uDoodleOn < 0.5) return base;
+  vec4 d = texture2D(uDoodleTex, frag / DOODLE_TILE);
+  return base * (1.0 - d.a) + d.rgb;
+}
 
 // The 3D dollar is rendered once per frame into a small off-screen FBO (see
 // DOLLAR_FRAG_SRC below) and sampled here, so the per-pixel refraction/scene
@@ -101,6 +113,8 @@ vec3 scene(vec2 frag) {
   col = mix(col, uOrb2.rgb, clamp(uOrb2.a * 1.2, 0.0, 1.0) * smoothstep(0.55, 0.0, length((q - c2) * a)));
   col = mix(col, uOrb3.rgb, clamp(uOrb3.a * 1.2, 0.0, 1.0) * smoothstep(0.58, 0.0, length((q - c3) * a)));
   col = mix(col, uOrb4.rgb, clamp(uOrb4.a * 1.2, 0.0, 1.0) * smoothstep(0.54, 0.0, length((q - c4) * a)));
+
+  col = drawDoodle(col, frag);
 
   vec2 pg = uPointer / uRes;
   float glow = smoothstep(0.5, 0.0, length((q - pg) * a));
@@ -408,7 +422,8 @@ function mixRgb(a: RGB, b: RGB, t: number): RGB {
 
 function readPalette(): Palette {
   const cs = getComputedStyle(document.documentElement);
-  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  // The app is dark-only.
+  const dark = true;
   const get = (name: string) => cs.getPropertyValue(name).trim();
 
   const bg = parseColor(get("--bg")) ?? (dark ? [0.05, 0.094, 0.086, 1] : [0.914, 0.906, 0.874, 1]);
@@ -501,6 +516,8 @@ const UNIFORM_NAMES = [
   "uSpin",
   "uLoading",
   "uDollarTex",
+  "uDoodleTex",
+  "uDoodleOn",
   "uLens",
   "uRadius",
   "uStrength",
@@ -515,7 +532,7 @@ function getUnis(gl: WebGLRenderingContext, prog: WebGLProgram, names: string[] 
   return out;
 }
 
-function applyCommon(gl: WebGLRenderingContext, u: Uni, p: Palette, w: number, h: number, dpr: number, time: number, scroll: number, pointer: [number, number], spin: DollarSpinState) {
+function applyCommon(gl: WebGLRenderingContext, u: Uni, p: Palette, w: number, h: number, dpr: number, time: number, scroll: number, pointer: [number, number], spin: DollarSpinState, doodleOn: boolean) {
   gl.uniform2f(u.uRes, w, h);
   gl.uniform1f(u.uDpr, dpr);
   gl.uniform1f(u.uTime, time);
@@ -534,6 +551,8 @@ function applyCommon(gl: WebGLRenderingContext, u: Uni, p: Palette, w: number, h
   gl.uniform1f(u.uSpin, spin.angle);
   gl.uniform1f(u.uLoading, spin.loading ? 1 : 0);
   gl.uniform1i(u.uDollarTex, 0);
+  gl.uniform1i(u.uDoodleTex, 2);
+  gl.uniform1f(u.uDoodleOn, doodleOn ? 1 : 0);
 }
 
 const DOLLAR_FBO_SIZE = 512;
@@ -795,6 +814,75 @@ export function initLiquidGlass() {
   }
   initDollarSpin();
 
+  // Doodle wallpaper texture (rendered from the live SVG tile, sampled before
+  // the dollar in the scene shader). Until the texture is ready the DOM
+  // DoodleBackground stays visible as a fallback.
+  const DOODLE_TEX_SIZE = 1024;
+  const doodleTex = glc.createTexture();
+  let doodleReady = false;
+  let doodleLoadId = 0;
+
+  function paintDoodleTexture() {
+    if (!doodleTex) return;
+    const svg = document.querySelector<SVGSVGElement>(".doodle-bg svg");
+    if (!svg) return;
+    const loadId = ++doodleLoadId;
+    const cs = getComputedStyle(document.documentElement);
+    const read = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
+    const ink = read("--doodle-jade", "rgba(31, 111, 95, 0.3)");
+    const cool = read("--doodle-cool", "rgba(63, 111, 143, 0.24)");
+    const brass = read("--doodle-brass", "rgba(183, 121, 47, 0.3)");
+    const wash = read("--doodle-wash", "rgba(47, 143, 120, 0.1)");
+
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(DOODLE_TEX_SIZE));
+    clone.setAttribute("height", String(DOODLE_TEX_SIZE));
+    clone.setAttribute("viewBox", "0 0 440 440");
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent =
+      `.doodle-ink,.doodle-cool,.doodle-brass{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}` +
+      `.doodle-ink{stroke:${ink}}.doodle-cool{stroke:${cool};stroke-width:1.9}` +
+      `.doodle-brass{stroke:${brass};stroke-width:1.9}` +
+      `.doodle-wash{fill:${wash};stroke:none}`;
+    clone.insertBefore(style, clone.firstChild);
+
+    const xml = new XMLSerializer().serializeToString(clone);
+    const img = new Image();
+    img.onload = () => {
+      if (loadId !== doodleLoadId) return;
+      const tile = document.createElement("canvas");
+      tile.width = DOODLE_TEX_SIZE;
+      tile.height = DOODLE_TEX_SIZE;
+      const ctx = tile.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, DOODLE_TEX_SIZE, DOODLE_TEX_SIZE);
+      ctx.drawImage(img, 0, 0, DOODLE_TEX_SIZE, DOODLE_TEX_SIZE);
+
+      glc.activeTexture(glc.TEXTURE2);
+      glc.bindTexture(glc.TEXTURE_2D, doodleTex);
+      glc.pixelStorei(glc.UNPACK_FLIP_Y_WEBGL, true);
+      glc.pixelStorei(glc.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      glc.texImage2D(
+        glc.TEXTURE_2D, 0, glc.RGBA, glc.RGBA, glc.UNSIGNED_BYTE, tile
+      );
+      glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_MIN_FILTER, glc.LINEAR_MIPMAP_LINEAR);
+      glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_MAG_FILTER, glc.LINEAR);
+      glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_WRAP_S, glc.REPEAT);
+      glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_WRAP_T, glc.REPEAT);
+      glc.generateMipmap(glc.TEXTURE_2D);
+      glc.pixelStorei(glc.UNPACK_FLIP_Y_WEBGL, false);
+      glc.pixelStorei(glc.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      glc.activeTexture(glc.TEXTURE0);
+      glc.bindTexture(glc.TEXTURE_2D, dollarTex);
+
+      doodleReady = true;
+      document.documentElement.classList.add("lg-doodle-gl");
+      requestRender();
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  }
+
   started = true;
 
   // Fullscreen triangle
@@ -845,6 +933,7 @@ export function initLiquidGlass() {
   document.documentElement.classList.add("lg-webgl");
   // Keep the DOM aurora off while WebGL paints the scene (avoid double paint).
   document.documentElement.classList.add("lg-scene");
+  paintDoodleTexture();
 
   const reducedMotion = prefers("(prefers-reduced-motion: reduce)");
   const isMobile = window.innerWidth <= 768;
@@ -994,14 +1083,14 @@ export function initLiquidGlass() {
     glc.disable(glc.BLEND);
     glc.useProgram(bgProg!);
     bindAttrib(bgProg!);
-    applyCommon(glc, bgU, palette, vw, vh, dpr, time, scroll, pointer, spin);
+    applyCommon(glc, bgU, palette, vw, vh, dpr, time, scroll, pointer, spin, doodleReady);
     glc.drawArrays(glc.TRIANGLES, 0, 3);
 
     const lenses = collectLenses();
     if (lenses.length > 0) {
       glc.useProgram(lensProg!);
       bindAttrib(lensProg!);
-      applyCommon(glc, lensU, palette, vw, vh, dpr, time, scroll, pointer, spin);
+      applyCommon(glc, lensU, palette, vw, vh, dpr, time, scroll, pointer, spin, doodleReady);
 
       glc.enable(glc.SCISSOR_TEST);
       glc.enable(glc.BLEND);
@@ -1121,6 +1210,7 @@ export function initLiquidGlass() {
   // Theme switches — ease the shader palette across ~0.6s instead of snapping.
   const themeObserver = new MutationObserver(() => {
     const next = readPalette();
+    paintDoodleTexture();
     if (reducedMotion) {
       palette = next;
       themeTarget = next;
@@ -1160,13 +1250,15 @@ export function initLiquidGlass() {
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     stopLoop();
-    document.documentElement.classList.remove("lg-webgl", "lg-scene");
+    doodleReady = false;
+    document.documentElement.classList.remove("lg-webgl", "lg-scene", "lg-doodle-gl");
   });
   canvas.addEventListener("webglcontextrestored", () => {
     document.documentElement.classList.add("lg-webgl", "lg-scene");
     palette = readPalette();
     themeTarget = palette;
     themeT = 1;
+    paintDoodleTexture();
     resize();
     if (!reducedMotion) wakeLoop();
   });

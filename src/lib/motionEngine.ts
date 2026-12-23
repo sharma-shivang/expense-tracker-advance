@@ -25,7 +25,6 @@ const PRESSABLE = [
   ".sidebar nav a",
   ".action-btn",
   ".icon-btn",
-  ".theme-toggle",
   "a.alert-banner",
   ".split-me",
 ].join(",");
@@ -186,7 +185,7 @@ export function initMotionEngine() {
       const target = e.target;
       if (!(target instanceof Element)) return;
       const selection = target.closest(
-        ".seg-btn, .icon-option, .sidebar nav a, .bottom-nav-item, .more-menu-item, .theme-toggle"
+        ".seg-btn, .icon-option, .sidebar nav a, .bottom-nav-item, .more-menu-item"
       );
       if (selection) haptic(9);
     },
