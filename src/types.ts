@@ -110,6 +110,48 @@ export interface Bill {
   overdue?: boolean;
 }
 
+export interface UpiPending {
+  _id: string;
+  amount: number;
+  currency: string;
+  description: string;
+  type: "expense" | "income";
+  date: string;
+  source: string;
+  createdAt?: string;
+}
+
+export interface UpiNotification {
+  _id: string;
+  type: string;
+  title: string;
+  body: string;
+  amount: number;
+  currency: string;
+  description: string;
+  category?: Category | string | null;
+  expense?: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface UpiRule {
+  _id: string;
+  payee: string;
+  payeeKey: string;
+  category: Category | string;
+  count: number;
+  autoSaved: number;
+  lastUsedAt?: string;
+}
+
+export interface UpiState {
+  pending: UpiPending[];
+  notifications: UpiNotification[];
+  rules: UpiRule[];
+  threshold: number;
+}
+
 export interface Loan {
   _id: string;
   counterparty: string;

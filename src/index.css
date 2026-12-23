@@ -1673,6 +1673,197 @@ tbody tr:last-child td {
   border-radius: var(--radius-sm);
 }
 
+/* ---------- UPI inbox / auto-save panel ---------- */
+.upi-home-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.upi-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upi-head h3 {
+  margin: 0 0 4px;
+}
+
+.upi-add-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.upi-add-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.upi-add-form input,
+.upi-add-form select {
+  padding: 8px 10px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.upi-add-form input {
+  flex: 1 1 130px;
+}
+
+.upi-add-form .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upi-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.upi-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.upi-notices,
+.upi-pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upi-notice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  border: 1px solid var(--glass-border);
+}
+
+.upi-notice-row > .lucide-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
+.upi-notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.upi-notice-text span {
+  color: var(--text-muted);
+}
+
+.upi-pending-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.upi-tx-info {
+  flex: 1;
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+
+.upi-tx-desc {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.upi-tx-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.upi-tx-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.upi-tx-actions select {
+  min-width: 160px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.upi-tx-actions .btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upi-rules {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.upi-rules-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 10px;
+}
+
+.upi-rule-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 600px) {
+  .upi-pending-row {
+    align-items: stretch;
+  }
+
+  .upi-tx-actions {
+    width: 100%;
+  }
+
+  .upi-tx-actions select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
 /* ---------- Alert banners ---------- */
 .alert-banner {
   background: var(--warning-soft);

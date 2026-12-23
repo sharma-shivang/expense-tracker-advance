@@ -11,11 +11,16 @@ const expenseSchema = new mongoose.Schema({
   recurringId: { type: mongoose.Schema.Types.ObjectId, ref: "RecurringExpense", default: null },
   account: { type: mongoose.Schema.Types.ObjectId, ref: "Account", default: null },
   source: { type: String, default: "manual" },
+  externalId: { type: String },
   createdAt: { type: Date, default: Date.now },
   seeded: { type: Boolean, default: false },
 });
 
 expenseSchema.index({ user: 1, date: -1 });
+expenseSchema.index(
+  { user: 1, externalId: 1 },
+  { unique: true, partialFilterExpression: { externalId: { $type: "string" } } }
+);
 expenseSchema.index({ user: 1, description: "text" });
 
 export default mongoose.model("Expense", expenseSchema);

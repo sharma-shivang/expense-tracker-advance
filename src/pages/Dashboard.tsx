@@ -17,6 +17,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import Tilt from "../components/Tilt";
 import AnimatedNumber from "../components/AnimatedNumber";
+import UpiHomePanel from "../components/UpiHomePanel";
 import { formatMoney, formatDate, currentMonth, monthLabel } from "../lib/format";
 import { EntityIcon } from "../lib/icons";
 import type { Expense, Budget, Bill, Goal } from "../types";
@@ -99,9 +100,10 @@ export default function Dashboard() {
   const [merchants, setMerchants] = useState<Merchant[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [upiRefresh, setUpiRefresh] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const pm = prevMonth(month);
       const y = new Date().getFullYear();
@@ -134,7 +136,7 @@ export default function Dashboard() {
     } catch {
       // ignore
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [month]);
 
@@ -153,12 +155,21 @@ export default function Dashboard() {
     setSyncing(true);
     setSyncMsg(null);
     try {
-      const r = await api.post<{ added: number; skipped: number; errors: number }>("/email/sync");
+      const r = await api.post<{
+        added: number;
+        pending?: number;
+        skipped: number;
+        errors: number;
+      }>("/email/sync");
       setSyncMsg({
         ok: true,
-        text: `Email sync done: ${r.added} imported` + (r.errors ? `, ${r.errors} failed` : ""),
+        text:
+          `Email sync done: ${r.added} saved` +
+          (r.pending ? `, ${r.pending} UPI awaiting category` : "") +
+          (r.errors ? `, ${r.errors} failed` : ""),
       });
-      await load();
+      setUpiRefresh((n) => n + 1);
+      await load(true);
     } catch (e) {
       setSyncMsg({ ok: false, text: (e as Error).message });
     } finally {
@@ -235,6 +246,8 @@ export default function Dashboard() {
           {syncMsg.text}
         </div>
       )}
+
+      <UpiHomePanel refreshKey={upiRefresh} onSaved={() => load(true)} />
 
       {budgets.length > 0 && (() => {
         const over = budgets.filter((b) => (b.spent ?? 0) > b.amount);

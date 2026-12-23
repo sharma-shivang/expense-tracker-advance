@@ -244,7 +244,7 @@ function EmailImporter() {
 
   useEffect(() => {
     if (params.get("email-connected") === "1") {
-      setAction("Gmail connected. Click “Sync now” to import your transactions.");
+      setAction("Gmail connected. Syncing your UPI/bank alerts automatically…");
       params.delete("email-connected");
       setParams(params, { replace: true });
       load();
@@ -272,9 +272,17 @@ function EmailImporter() {
     setErr("");
     setLoading(true);
     try {
-      const r = await api.post<{ added: number; skipped: number; errors: number; total: number }>("/email/sync");
+      const r = await api.post<{
+        added: number;
+        pending?: number;
+        skipped: number;
+        errors: number;
+        total: number;
+      }>("/email/sync");
       setAction(
-        `Sync complete: ${r.added} imported, ${r.skipped} skipped, ${r.errors} failed (${r.total} emails scanned).`
+        `Sync complete: ${r.added} saved` +
+          (r.pending ? `, ${r.pending} UPI waiting for a category on the dashboard` : "") +
+          `, ${r.skipped} skipped, ${r.errors} failed (${r.total} emails scanned).`
       );
       await load();
     } catch (e) {

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Notifier from "./Notifier";
+import UpiAutoSync from "./UpiAutoSync";
 import QuickAdd from "./QuickAdd";
 import QuickAddGate from "./QuickAddGate";
 import GlobalReveal from "./GlobalReveal";
@@ -128,6 +129,7 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <Notifier />
+      <UpiAutoSync />
       <QuickAdd />
       <GlobalReveal />
       <ScrollProgress />

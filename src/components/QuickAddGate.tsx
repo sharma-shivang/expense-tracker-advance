@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { isUpiText } from "../lib/quickadd";
 
 /**
  * Handles quick-add entry via URL params (share target ?text=/?title=/?url=,
@@ -49,6 +50,9 @@ export default function QuickAddGate() {
     const text = params.get("text");
     const title = params.get("title");
     const raw = qa ?? text ?? title ?? params.get("url") ?? "";
+
+    // UPI share text is handled by QuickAdd (posts to the UPI inbox).
+    if (raw.trim() && isUpiText(raw)) return;
 
     // Web Share Target sends `?text=...&title=...&url=...` (Chrome/Edge),
     // plus our own `?qa=` shortcut. Build a clean quick-add link.

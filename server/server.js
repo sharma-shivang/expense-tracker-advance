@@ -14,6 +14,7 @@ import accountRoutes from "./routes/accounts.js";
 import billRoutes from "./routes/bills.js";
 import importRoutes from "./routes/import.js";
 import loanRoutes from "./routes/loans.js";
+import upiRoutes from "./routes/upi.js";
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/budgets", budgetRoutes);
 app.use("/api/recurring", recurringRoutes);
 app.use("/api/email", emailRoutes);
+app.use("/api/upi", upiRoutes);
 app.use("/api/splits", splitRoutes);
 app.use("/api/loans", loanRoutes);
 app.use("/api/goals", goalRoutes);
@@ -35,7 +37,8 @@ app.use("/api/bills", billRoutes);
 app.use("/api/import/statement", importRoutes);
 
 app.use((err, req, res, next) => {
-  res.status(500).json({ message: err.message });
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({ message: err.message });
 });
 
 const PORT = process.env.PORT || 5000;
