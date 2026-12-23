@@ -30,6 +30,11 @@ const DEFAULT_CATEGORIES = [
 const signToken = (user) =>
   jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 
+function authFailureStatus(err) {
+  const text = `${err?.name || ""} ${err?.message || ""}`;
+  return /Mongo|buffering timed out|topology|ECONNREFUSED|ETIMEDOUT/i.test(text) ? 503 : 500;
+}
+
 router.post("/register", async (req, res) => {
   try {
     const { username, email, password } = req.body;
@@ -58,7 +63,7 @@ router.post("/register", async (req, res) => {
       user: { id: user._id, username, email, baseCurrency: user.baseCurrency },
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(authFailureStatus(err)).json({ message: err.message });
   }
 });
 
@@ -80,7 +85,7 @@ router.post("/login", async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(authFailureStatus(err)).json({ message: err.message });
   }
 });
 
@@ -99,7 +104,7 @@ router.put("/me", auth, async (req, res) => {
     const user = await User.findByIdAndUpdate(req.userId, update, { new: true }).select("-passwordHash");
     res.json({ user });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(authFailureStatus(err)).json({ message: err.message });
   }
 });
 

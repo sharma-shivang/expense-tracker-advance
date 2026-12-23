@@ -42,18 +42,9 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            urlPattern: /^\/api\/.*$/,
-            handler: "NetworkFirst",
-            method: "GET",
-            options: {
-              cacheName: "api-cache",
-              expiration: { maxEntries: 80, maxAgeSeconds: 180 },
-              cacheableResponse: { statuses: [200] },
-            },
-          },
-        ],
+        // Never runtime-cache /api/* responses: Workbox keys caches by URL
+        // only (not by Authorization), which can serve stale or wrong-user
+        // data and interfere with session-expiry handling.
       },
     }),
   ],

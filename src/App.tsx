@@ -17,9 +17,9 @@ import Settings from "./pages/Settings";
 import Loans from "./pages/Loans";
 
 function Protected({ children }: { children: JSX.Element }) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionExpired } = useAuth();
   if (loading) return <div className="loading-screen">Loading…</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ sessionExpired }} />;
   return children;
 }
 
