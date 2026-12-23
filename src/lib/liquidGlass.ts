@@ -700,20 +700,14 @@ function prefers(query: string): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia(query).matches;
 }
 
+// Only viewport-pinned chrome is mirrored by the WebGL lens. Anything that
+// scrolls (cards, tables, sidebar, mobile header) paints its glass material
+// directly in the DOM, so the reflection can never drift away from it while
+// the page scrolls.
 const SELECTOR = [
-  ".sidebar",
-  ".mobile-header",
   ".bottom-nav",
   ".more-menu",
   ".modal",
-  ".auth-card",
-  ".card",
-  ".stat-card",
-  ".budget-card",
-  ".rec-card",
-  ".table-wrap",
-  ".responsive-table tr",
-  ".email-card",
 ].join(",");
 
 type LensEntry = {
@@ -921,28 +915,22 @@ export function initLiquidGlass() {
     return true;
   }
 
-  function candidate(el: HTMLElement, mobile: boolean): boolean {
-    // Desktop tables are a single glass panel; individual rows only become
-    // glass cards (and lenses) in the mobile card layout, and never when
-    // nested inside an already-glass card.
-    if (el.matches(".responsive-table tr")) {
-      if (!mobile || el.closest(".card")) return false;
-    }
-    if (el.matches(".table-wrap") && el.closest(".card")) return false;
+  function candidate(el: HTMLElement): boolean {
+    // Scrolling table rows must never become WebGL lenses.
+    if (el.matches(".responsive-table tr")) return false;
     return true;
   }
 
   function scan(recheckEligibility = false) {
-    const mobile = window.matchMedia("(max-width: 768px)").matches;
     tracked.forEach((_, el) => {
-      if (!el.isConnected || !candidate(el, mobile) || (recheckEligibility && !eligible(el))) {
+      if (!el.isConnected || !candidate(el) || (recheckEligibility && !eligible(el))) {
         visibility.unobserve(el);
         tracked.delete(el);
       }
     });
     document.querySelectorAll<HTMLElement>(SELECTOR).forEach((el) => {
       if (!el.isConnected || tracked.has(el)) return;
-      if (!candidate(el, mobile) || !eligible(el)) return;
+      if (!candidate(el) || !eligible(el)) return;
       const cs = getComputedStyle(el);
       const entry: LensEntry = { radius: parseFloat(cs.borderTopLeftRadius) || 0, visible: true };
       tracked.set(el, entry);

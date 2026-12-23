@@ -24,29 +24,23 @@ html.lg-scene .dollar-bg {
   display: none;
 }
 
-/* Crystal-clear glass over the WebGL lens. The canvas bends the scene behind
-   every panel; the DOM only adds a faint veil + rim + sheen on top. */
-html.lg-webgl .sidebar,
-html.lg-webgl .mobile-header,
+/* Clear glass over the WebGL lens for viewport-pinned chrome only (floating
+   bottom nav + overlays). Everything that scrolls paints its glass in DOM. */
 html.lg-webgl .bottom-nav,
 html.lg-webgl .more-menu,
-html.lg-webgl .auth-card {
+html.lg-webgl .modal {
   background-color: var(--glass-clear-strong);
 }
 
-html.lg-webgl .card,
-html.lg-webgl .stat-card,
-html.lg-webgl .budget-card,
-html.lg-webgl .rec-card,
-html.lg-webgl .modal,
-html.lg-webgl .email-card,
-html.lg-webgl .table-wrap {
-  background-color: var(--glass-clear);
-}
+/* Scrolling content cards are intentionally NOT tracked by the WebGL lens
+   anymore: a fixed canvas lens can lag behind compositor-driven scrolling and
+   make the reflection drift off the card. They paint their own glass tint,
+   sheen, border and shadow directly in the DOM, so the glass always stays
+   glued to the card. */
 
 /* A table nested inside a card (Dashboard → Recent Transactions) is part of
    that card — it must not paint a second glass panel on top of it. */
-html.lg-webgl .card .table-wrap {
+.card .table-wrap {
   background-color: transparent;
   background-image: none;
   border-color: transparent;
@@ -54,23 +48,18 @@ html.lg-webgl .card .table-wrap {
 }
 
 /* Mobile turns each table row into its own glass card; the wrapping
-   .table-wrap is only a layout container there, never a card/lens itself. */
+   .table-wrap is only a layout container there, never a card itself. */
 @media (max-width: 768px) {
-  html.lg-webgl .table-wrap,
-  html.lg-webgl .card .table-wrap {
+  .table-wrap,
+  .card .table-wrap {
     background-color: transparent;
     background-image: none;
     border-color: transparent;
     box-shadow: none;
   }
 
-  html.lg-webgl .responsive-table tr {
-    background-color: var(--glass-clear);
-  }
-
   /* Rows inside an existing card are plain list rows, not nested cards. */
   .card .responsive-table tr,
-  html.lg-webgl .card .responsive-table tr,
   .card .responsive-table tr:hover {
     background-color: transparent;
     background-image: none;
