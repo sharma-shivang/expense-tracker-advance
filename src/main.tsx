@@ -22,6 +22,19 @@ requestAnimationFrame(() => {
 
 if (import.meta.env.PROD) {
   import("virtual:pwa-register").then(({ registerSW }) => {
-    registerSW({ immediate: true });
+    registerSW({
+      immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (!registration) return;
+        const checkForUpdate = () => {
+          if (document.visibilityState === "visible") {
+            registration.update().catch(() => {});
+          }
+        };
+        window.setInterval(checkForUpdate, 60_000);
+        document.addEventListener("visibilitychange", checkForUpdate);
+        window.addEventListener("online", checkForUpdate);
+      },
+    });
   });
 }

@@ -7,7 +7,6 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icons/*.png", "favicon.svg"],
       manifest: {
         name: "Expense Tracker",
         short_name: "Expenses",
@@ -39,8 +38,12 @@ export default defineConfig({
         },
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
-        navigateFallback: "/index.html",
+        // Never precache index.html or serve it from a navigation fallback.
+        // After a deploy the cached document would point at old asset hashes
+        // that no longer exist (404), so HTML always comes fresh from the
+        // network while hashed JS/CSS/icons stay safely precached.
+        globPatterns: ["**/*.{js,css,svg,png,ico}"],
+        navigateFallback: null,
         cleanupOutdatedCaches: true,
         // Never runtime-cache /api/* responses: Workbox keys caches by URL
         // only (not by Authorization), which can serve stale or wrong-user
