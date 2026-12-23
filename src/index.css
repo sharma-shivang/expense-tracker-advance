@@ -1542,29 +1542,11 @@ tbody tr:last-child td {
   font-weight: 500;
 }
 
+/* Loading markers stay in the DOM so the 3D dollar background can detect a
+   loading state and spin fast, but no separate circular loader is painted. */
+.spinner,
 .loading-screen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
-.spinner {
-  border: 3px solid var(--field-tint);
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  animation: spin 0.8s linear infinite;
-  margin: 30px auto;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  display: none;
 }
 
 .error-banner {
