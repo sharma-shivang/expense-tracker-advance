@@ -20,7 +20,7 @@
 }
 
 /* While the WebGL scene is active it paints the full background itself. */
-html.lg-scene .aurora {
+html.lg-scene .dollar-bg {
   display: none;
 }
 
@@ -332,50 +332,82 @@ a {
   background-clip: padding-box;
 }
 
-/* ---------- Ambient aura ---------- */
-.aurora {
+/* ---------- Ambient background · green 3D dollar ---------- */
+.dollar-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.bg-grid {
+.dollar-bg-grid {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(rgba(31, 111, 95, 0.12) 1.2px, transparent 1.2px);
+  background-image: radial-gradient(rgba(31, 111, 95, 0.1) 1.2px, transparent 1.2px);
   background-size: 28px 28px;
-  -webkit-mask-image: radial-gradient(70% 60% at 50% 20%, #000 20%, transparent 100%);
-  mask-image: radial-gradient(70% 60% at 50% 20%, #000 20%, transparent 100%);
-  opacity: 0.55;
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 45%, #000 15%, transparent 100%);
+  mask-image: radial-gradient(70% 60% at 50% 45%, #000 15%, transparent 100%);
+  opacity: 0.45;
 }
 
-.orb {
+.dollar-bg-glow {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  width: min(88vmin, 860px);
+  aspect-ratio: 1;
   border-radius: 50%;
-  pointer-events: none;
-  filter: blur(70px);
-  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(42, 196, 132, 0.24) 0%,
+    rgba(31, 143, 102, 0.1) 44%,
+    transparent 70%
+  );
+  transition: opacity 0.25s ease;
 }
 
-.orb-1 {
-  background: radial-gradient(circle at 35% 35%, var(--orb-1), transparent 70%);
+.dollar-bg:has(.dollar-3d[data-loading="true"]) .dollar-bg-glow {
+  opacity: 0.82;
 }
 
-.orb-2 {
-  background: radial-gradient(circle at 35% 35%, var(--orb-2), transparent 70%);
+.dollar-3d-stage {
+  position: relative;
+  width: min(34vmin, 280px);
+  height: min(34vmin, 280px);
+  perspective: 900px;
 }
 
-.orb-3 {
-  background: radial-gradient(circle at 35% 35%, var(--orb-3), transparent 70%);
+.dollar-3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-8deg) rotateY(var(--dollar-angle, 18deg));
+  will-change: transform;
 }
 
-.orb-4 {
-  background: radial-gradient(circle at 35% 35%, var(--orb-4), transparent 70%);
+.dollar-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  font-size: min(42vmin, 340px);
+  line-height: 0.82;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dollar-layer-face {
+  background: linear-gradient(145deg, #d9ffe9 0%, #64edb0 24%, #25b575 56%, #0b6042 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 /* ---------- Layout ---------- */
@@ -2116,13 +2148,14 @@ html, body, #root {
     display: none;
   }
 
-  .orb {
-    filter: blur(40px);
+  .dollar-bg-grid {
+    background-size: 24px 24px;
+    opacity: 0.32;
   }
 
-  .bg-grid {
-    background-size: 24px 24px;
-    opacity: 0.45;
+  .dollar-3d-stage {
+    width: min(40vmin, 200px);
+    height: min(40vmin, 200px);
   }
 
   .reveal {

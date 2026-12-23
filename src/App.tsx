@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
-import { AuroraBackground } from "./components/AuroraBackground";
+import { DollarBackground } from "./components/DollarBackground";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -33,7 +33,7 @@ function PublicOnly({ children }: { children: JSX.Element }) {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuroraBackground />
+      <DollarBackground />
       <AuthProvider>
         <BrowserRouter>
           <Routes>

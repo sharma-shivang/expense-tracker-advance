@@ -14,7 +14,18 @@
  * or if the user prefers reduced transparency.
  */
 
-import { attachScrollMotionToFrame, stepScrollMotion } from "./scrollMotion";
+import {
+  attachScrollMotionToFrame,
+  isScrollMotionActive,
+  stepScrollMotion,
+} from "./scrollMotion";
+import {
+  getDollarSpinState,
+  initDollarSpin,
+  isDollarSpinActive,
+  subscribeDollarSpin,
+  type DollarSpinState,
+} from "./dollarSpin";
 
 const MAX_LENSES = 48;
 
@@ -46,90 +57,59 @@ uniform vec4 uOrb2;
 uniform vec4 uOrb3;
 uniform vec4 uOrb4;
 
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
+uniform float uSpin;
+uniform float uLoading;
+uniform sampler2D uDollarTex;
 
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  float a = hash21(i);
-  float b = hash21(i + vec2(1.0, 0.0));
-  float c = hash21(i + vec2(0.0, 1.0));
-  float d = hash21(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
+// The 3D dollar is rendered once per frame into a small off-screen FBO (see
+// DOLLAR_FRAG_SRC below) and sampled here, so the per-pixel refraction/scene
+// work stays a single cheap texture lookup.
+vec3 drawDollar(vec3 base, vec2 frag) {
+  vec2 center = vec2(0.5 * uRes.x, 0.5 * uRes.y);
+  float size = min(uRes.y * 0.145, uRes.x * 0.26);
+  vec2 p = (frag - center) / size;
 
-float fbm(vec2 p) {
-  float v = 0.0;
-  float amp = 0.5;
-  for (int i = 0; i < 3; i++) {
-    v += amp * vnoise(p);
-    p = p * 2.03 + vec2(17.3, 9.1);
-    amp *= 0.5;
-  }
-  return v;
-}
+  // Soft green halo behind the coin.
+  float halo = smoothstep(1.15, 0.10, length(p * vec2(0.82, 0.95)));
+  vec3 glowCol = mix(vec3(0.07, 0.62, 0.38), vec3(0.38, 0.95, 0.66), 0.5 + 0.5 * sin(uSpin * 0.5));
+  base += glowCol * halo * halo * (0.05 + 0.07 * uLoading);
 
-float blobMask(vec2 q, vec2 c, float r) {
-  vec2 d = (q - c) * vec2(uRes.x / max(uRes.y, 1.0), 1.0);
-  float m = smoothstep(r, r * 0.12, length(d));
-  return m * m * (3.0 - 2.0 * m);
+  if (abs(p.x) > 0.95 || abs(p.y) > 0.88) return base;
+
+  vec2 uv = p * 0.5 + 0.5;
+  vec4 icon = texture2D(uDollarTex, uv);
+  float a = clamp(icon.a, 0.0, 1.0) * 0.88;
+  base = base * (1.0 - a) + icon.rgb * 0.88;
+  return base;
 }
 
 vec3 scene(vec2 frag) {
   vec2 q = frag / uRes;
-  float t = uTime;
-  float par = uScroll * 0.00022;
+  float aspect = uRes.x / max(uRes.y, 1.0);
+  vec2 a = vec2(aspect, 1.0);
 
-  // Base canvas gradient
-  vec3 col = mix(uBgA, uBgB, smoothstep(-0.1, 1.1, q.y));
+  vec3 col = mix(uBgA, uBgB, smoothstep(0.0, 1.0, q.y));
 
-  // Slow drifting colour fields (theme orb palette)
-  vec2 c1 = vec2(0.16 + 0.08 * sin(t * 0.10 + 0.4), 0.24 + 0.10 * cos(t * 0.08) - par);
-  vec2 c2 = vec2(0.84 + 0.07 * cos(t * 0.09 + 1.2), 0.20 + 0.11 * sin(t * 0.07 + 0.6) - par * 1.25);
-  vec2 c3 = vec2(0.22 + 0.10 * sin(t * 0.06 + 2.1), 0.88 + 0.08 * cos(t * 0.11) - par * 0.6);
-  vec2 c4 = vec2(0.86 + 0.08 * cos(t * 0.08 + 0.9), 0.80 + 0.09 * sin(t * 0.06 + 1.7) - par * 0.9);
+  // Cheap soft colour washes — no noise / fbm loops.
+  float par = uScroll * 0.00008;
+  vec2 c1 = vec2(0.16, 0.24 - par);
+  vec2 c2 = vec2(0.86, 0.20 - par * 1.2);
+  vec2 c3 = vec2(0.22, 0.86 - par * 0.6);
+  vec2 c4 = vec2(0.84, 0.82 - par * 0.9);
 
-  col = mix(col, uOrb1.rgb, clamp(uOrb1.a * 1.35, 0.0, 1.0) * blobMask(q, c1, 0.62));
-  col = mix(col, uOrb2.rgb, clamp(uOrb2.a * 1.35, 0.0, 1.0) * blobMask(q, c2, 0.60));
-  col = mix(col, uOrb3.rgb, clamp(uOrb3.a * 1.35, 0.0, 1.0) * blobMask(q, c3, 0.64));
-  col = mix(col, uOrb4.rgb, clamp(uOrb4.a * 1.35, 0.0, 1.0) * blobMask(q, c4, 0.58));
+  col = mix(col, uOrb1.rgb, clamp(uOrb1.a * 1.2, 0.0, 1.0) * smoothstep(0.56, 0.0, length((q - c1) * a)));
+  col = mix(col, uOrb2.rgb, clamp(uOrb2.a * 1.2, 0.0, 1.0) * smoothstep(0.55, 0.0, length((q - c2) * a)));
+  col = mix(col, uOrb3.rgb, clamp(uOrb3.a * 1.2, 0.0, 1.0) * smoothstep(0.58, 0.0, length((q - c3) * a)));
+  col = mix(col, uOrb4.rgb, clamp(uOrb4.a * 1.2, 0.0, 1.0) * smoothstep(0.54, 0.0, length((q - c4) * a)));
 
-  // Liquid caustics: thin, crisp domain-warped filaments. The high frequency
-  // detail is what makes refraction through the glass edges unmistakable.
-  float warpA = fbm(q * vec2(2.2, 1.8) + vec2(t * 0.045, -t * 0.035) + par * 1.6);
-  float n1 = fbm(q * vec2(6.0, 4.4) + warpA * 1.35 + vec2(-t * 0.022, t * 0.03));
-  float thin = smoothstep(0.485, 0.515, n1) * (1.0 - smoothstep(0.515, 0.548, n1));
-
-  float warpB = fbm(q * vec2(3.1, 2.5) - vec2(t * 0.03, -t * 0.024) + par * 2.1);
-  float n2 = fbm(q * vec2(9.5, 7.2) + warpB * 1.8 + vec2(3.1, 1.7));
-  float thin2 = smoothstep(0.497, 0.521, n2) * (1.0 - smoothstep(0.521, 0.552, n2));
-
-  col += uCaustic * (thin * 0.15 + thin2 * 0.09);
-
-  // Fine shimmering ripples
-  float ripple = sin(q.y * 30.0 + warpA * 7.0 - t * 0.55);
-  col += uCaustic * pow(max(ripple, 0.0), 10.0) * 0.03;
-
-  // Faint fixed mesh — the glass bevel visibly bends these dots
-  vec2 dp = mod(frag, 30.0) - 15.0;
-  float dots = smoothstep(1.55, 0.0, length(dp));
-  col += mix(uCaustic, uRim, 0.45) * dots * (uDark > 0.5 ? 0.05 : 0.04);
-
-  // Pointer glow
   vec2 pg = uPointer / uRes;
-  float glow = smoothstep(0.55, 0.0, length((q - pg) * vec2(uRes.x / max(uRes.y, 1.0), 1.0)));
-  col += uAccent * glow * 0.055;
+  float glow = smoothstep(0.5, 0.0, length((q - pg) * a));
+  col += uAccent * glow * 0.045;
 
-  // Vignette + grain
+  col = drawDollar(col, frag);
+
   vec2 vq = q - 0.5;
-  col *= 1.0 - dot(vq, vq) * (uDark > 0.5 ? 0.85 : 0.42);
-  col += (hash21(frag + fract(t) * 173.0) - 0.5) * 0.013;
-
+  col *= 1.0 - dot(vq, vq) * (uDark > 0.5 ? 0.78 : 0.3);
   return col;
 }
 `;
@@ -139,6 +119,133 @@ ${COMMON_SRC}
 void main() {
   vec2 frag = gl_FragCoord.xy / uDpr;
   gl_FragColor = vec4(scene(frag), 1.0);
+}
+`;
+
+// Renders the spinning extruded green dollar into an off-screen RGBA texture.
+// The glyph is a signed-distance field; the fragment shader sphere-traces the
+// extruded shape under a pure Y-axis rotation and shades it like an emerald
+// metal coin (front/back faces + lit side walls, no banding).
+const DOLLAR_FRAG_SRC = `
+precision highp float;
+
+uniform sampler2D uDollarSdf;
+uniform vec2 uIconRes;
+uniform float uSpin;
+uniform float uLoading;
+
+const float SDF_RANGE = 0.3125;
+const float THICK = 0.085;
+
+float sdf2(vec2 p) {
+  // Negative inside the glyph, positive outside.
+  if (p.x < -0.99 || p.x > 0.99 || p.y < -0.99 || p.y > 0.99) return SDF_RANGE;
+  float v = texture2D(uDollarSdf, p * 0.5 + 0.5).r;
+  return (0.5 - v) * 2.0 * SDF_RANGE;
+}
+
+void main() {
+  vec2 p = (gl_FragCoord.xy - 0.5 * uIconRes) / (0.5 * uIconRes.y);
+  if (abs(p.x) > 0.92 || abs(p.y) > 0.84) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+
+  float ca = cos(uSpin);
+  float sa = sin(uSpin);
+
+  float wz = 0.92;
+  float bestSdf = 10.0;
+  float bestWz = 0.0;
+  vec3 hitLocal = vec3(0.0);
+  bool hit = false;
+
+  for (int i = 0; i < 64; i++) {
+    float lx = p.x * ca - wz * sa;
+    float lz = p.x * sa + wz * ca;
+    float d2 = sdf2(vec2(lx, p.y));
+    float d = max(d2, abs(lz) - THICK);
+    if (d < bestSdf) {
+      bestSdf = d;
+      bestWz = wz;
+    }
+    if (d < 0.0015) {
+      hit = true;
+      hitLocal = vec3(lx, p.y, lz);
+      break;
+    }
+    wz -= max(d * 0.8, 0.004);
+    if (wz < -0.92) break;
+  }
+
+  if (bestSdf > 0.007) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+
+  if (!hit) {
+    hitLocal = vec3(p.x * ca - bestWz * sa, p.y, p.x * sa + bestWz * ca);
+  }
+
+  float alpha = smoothstep(0.007, 0.0015, bestSdf);
+
+  // Surface normal: 2D SDF gradient on the extruded walls, +/-Z on the faces,
+  // blended across the rim so the edge catches a soft bevel highlight.
+  float eps = 0.014;
+  vec2 g = vec2(
+    sdf2(hitLocal.xy + vec2(eps, 0.0)) - sdf2(hitLocal.xy - vec2(eps, 0.0)),
+    sdf2(hitLocal.xy + vec2(0.0, eps)) - sdf2(hitLocal.xy - vec2(0.0, eps))
+  );
+  float glen = length(g);
+  vec2 gxy = glen > 1e-5 ? g / glen : vec2(0.0);
+
+  float faceDist = abs(hitLocal.z) - THICK;
+  float faceMix = smoothstep(-0.018, 0.002, faceDist);
+  vec3 nFace = vec3(0.0, 0.0, hitLocal.z >= 0.0 ? 1.0 : -1.0);
+  vec3 nSide = vec3(gxy, 0.0);
+  vec3 nLocal = normalize(mix(nSide, nFace, faceMix) + vec3(0.0, 0.0, 1e-4));
+  vec3 n = normalize(vec3(
+    nLocal.x * ca + nLocal.z * sa,
+    nLocal.y,
+    -nLocal.x * sa + nLocal.z * ca
+  ));
+
+  vec3 L = normalize(vec3(-0.45, 0.68, 0.58));
+  vec3 V = vec3(0.0, 0.0, 1.0);
+  vec3 H = normalize(L + V);
+
+  float diff = max(dot(n, L), 0.0);
+  float spec = pow(max(dot(n, H), 0.0), 42.0);
+  float specSoft = pow(max(dot(n, H), 0.0), 9.0);
+  float fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6);
+
+  // Face: brushed emerald with a top-lit vertical ramp and a diagonal sheen.
+  float y = clamp(hitLocal.y * 1.3 + 0.5, 0.0, 1.0);
+  vec3 deep = vec3(0.014, 0.21, 0.115);
+  vec3 mid = vec3(0.04, 0.55, 0.30);
+  vec3 bright = vec3(0.30, 0.93, 0.58);
+  vec3 mint = vec3(0.84, 1.0, 0.90);
+
+  vec3 faceCol = mix(deep, mid, smoothstep(0.04, 0.62, y));
+  faceCol = mix(faceCol, bright, smoothstep(0.42, 1.0, y) * 0.82);
+  float band = smoothstep(0.20, 0.0, abs(hitLocal.y * 0.95 + hitLocal.x * 0.55 - 0.06));
+  faceCol = mix(faceCol, mint, band * 0.30);
+  faceCol *= 0.72 + 0.36 * diff;
+
+  // Side walls: darker green metal, strongly directional.
+  vec3 sideCol = mix(vec3(0.008, 0.10, 0.06), vec3(0.065, 0.44, 0.25), 0.30 + 0.70 * diff);
+  sideCol *= 0.78 + 0.32 * smoothstep(-0.45, 0.45, hitLocal.y + gxy.x * 0.18);
+  sideCol += vec3(0.25, 0.85, 0.55) * pow(max(dot(n, H), 0.0), 16.0) * 0.32;
+
+  vec3 col = mix(sideCol, faceCol, faceMix);
+  col += vec3(0.80, 1.0, 0.90) * spec * (0.55 + 0.45 * faceMix);
+  col += vec3(0.28, 0.88, 0.60) * specSoft * 0.15;
+  col += vec3(0.16, 0.78, 0.50) * fres * 0.34;
+  col += vec3(0.18, 0.85, 0.52) * uLoading * 0.12 * faceMix;
+
+  col = clamp(col, 0.0, 1.2);
+  // Premultiplied so linear filtering in the scene pass leaves no dark fringe.
+  gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
 
@@ -391,6 +498,9 @@ const UNIFORM_NAMES = [
   "uOrb2",
   "uOrb3",
   "uOrb4",
+  "uSpin",
+  "uLoading",
+  "uDollarTex",
   "uLens",
   "uRadius",
   "uStrength",
@@ -399,13 +509,13 @@ const UNIFORM_NAMES = [
 
 type Uni = Record<string, WebGLUniformLocation | null>;
 
-function getUnis(gl: WebGLRenderingContext, prog: WebGLProgram): Uni {
+function getUnis(gl: WebGLRenderingContext, prog: WebGLProgram, names: string[] = UNIFORM_NAMES): Uni {
   const out: Uni = {};
-  for (const name of UNIFORM_NAMES) out[name] = gl.getUniformLocation(prog, name);
+  for (const name of names) out[name] = gl.getUniformLocation(prog, name);
   return out;
 }
 
-function applyCommon(gl: WebGLRenderingContext, u: Uni, p: Palette, w: number, h: number, dpr: number, time: number, scroll: number, pointer: [number, number]) {
+function applyCommon(gl: WebGLRenderingContext, u: Uni, p: Palette, w: number, h: number, dpr: number, time: number, scroll: number, pointer: [number, number], spin: DollarSpinState) {
   gl.uniform2f(u.uRes, w, h);
   gl.uniform1f(u.uDpr, dpr);
   gl.uniform1f(u.uTime, time);
@@ -421,6 +531,169 @@ function applyCommon(gl: WebGLRenderingContext, u: Uni, p: Palette, w: number, h
   gl.uniform4f(u.uOrb2, p.orb2[0], p.orb2[1], p.orb2[2], p.orb2[3]);
   gl.uniform4f(u.uOrb3, p.orb3[0], p.orb3[1], p.orb3[2], p.orb3[3]);
   gl.uniform4f(u.uOrb4, p.orb4[0], p.orb4[1], p.orb4[2], p.orb4[3]);
+  gl.uniform1f(u.uSpin, spin.angle);
+  gl.uniform1f(u.uLoading, spin.loading ? 1 : 0);
+  gl.uniform1i(u.uDollarTex, 0);
+}
+
+const DOLLAR_FBO_SIZE = 512;
+
+function createDollarSdfTexture(gl: WebGLRenderingContext): WebGLTexture | null {
+  const N = 256;
+  const SRC = 384;
+  const src = document.createElement("canvas");
+  src.width = SRC;
+  src.height = SRC;
+  const sctx = src.getContext("2d", { willReadFrequently: true });
+  if (!sctx) return null;
+  sctx.clearRect(0, 0, SRC, SRC);
+  sctx.fillStyle = "#ffffff";
+  sctx.textAlign = "center";
+  sctx.textBaseline = "middle";
+  sctx.font = '900 300px "Arial Black", "Helvetica Neue", Arial, sans-serif';
+  sctx.fillText("$", SRC / 2, SRC / 2 + 6);
+
+  const srcData = sctx.getImageData(0, 0, SRC, SRC).data;
+  let minX = SRC, minY = SRC, maxX = -1, maxY = -1;
+  for (let y = 0; y < SRC; y++) {
+    for (let x = 0; x < SRC; x++) {
+      if (srcData[(y * SRC + x) * 4 + 3] > 40) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX || maxY < minY) return null;
+
+  const bw = maxX - minX + 1;
+  const bh = maxY - minY + 1;
+  const scale = 196 / Math.max(bw, bh);
+  const dw = bw * scale;
+  const dh = bh * scale;
+
+  const target = document.createElement("canvas");
+  target.width = N;
+  target.height = N;
+  const tctx = target.getContext("2d", { willReadFrequently: true });
+  if (!tctx) return null;
+  tctx.imageSmoothingEnabled = true;
+  tctx.imageSmoothingQuality = "high";
+  tctx.drawImage(src, minX, minY, bw, bh, (N - dw) / 2, (N - dh) / 2, dw, dh);
+
+  const alpha = tctx.getImageData(0, 0, N, N).data;
+  const inside = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) inside[i] = alpha[i * 4 + 3] > 110 ? 1 : 0;
+
+  // Inner/outer edge pixels around the glyph outline; exact Euclidean
+  // distance transforms give a smooth field for ray marching + normals.
+  const innerSeed = new Uint8Array(N * N);
+  const outerSeed = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      if (inside[i]) {
+        if (
+          x === 0 || y === 0 || x === N - 1 || y === N - 1 ||
+          !inside[i - 1] || !inside[i + 1] || !inside[i - N] || !inside[i + N]
+        ) {
+          innerSeed[i] = 1;
+        }
+      } else if (
+        (x > 0 && inside[i - 1]) || (x < N - 1 && inside[i + 1]) ||
+        (y > 0 && inside[i - N]) || (y < N - 1 && inside[i + N])
+      ) {
+        outerSeed[i] = 1;
+      }
+    }
+  }
+
+  function edt1d(f: Float32Array, d: Float32Array, v: Int32Array, z: Float32Array) {
+    let k = 0;
+    v[0] = 0;
+    z[0] = -1e20;
+    z[1] = 1e20;
+    for (let q = 1; q < N; q++) {
+      let s = 0;
+      for (;;) {
+        const p = v[k];
+        s = (f[q] + q * q - (f[p] + p * p)) / (2 * (q - p));
+        if (s <= z[k] && k > 0) k--;
+        else break;
+      }
+      k++;
+      v[k] = q;
+      z[k] = s;
+      z[k + 1] = 1e20;
+    }
+    k = 0;
+    for (let q = 0; q < N; q++) {
+      while (z[k + 1] < q) k++;
+      const p = v[k];
+      const diff = q - p;
+      d[q] = diff * diff + f[p];
+    }
+  }
+
+  function edt2d(seed: Uint8Array): Float32Array {
+    const INF = 1e12;
+    const grid = new Float32Array(N * N);
+    const tmp = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) grid[i] = seed[i] ? 0 : INF;
+    const f = new Float32Array(N);
+    const d = new Float32Array(N);
+    const v = new Int32Array(N);
+    const z = new Float32Array(N + 1);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) f[x] = grid[y * N + x];
+      edt1d(f, d, v, z);
+      for (let x = 0; x < N; x++) tmp[y * N + x] = d[x];
+    }
+    for (let x = 0; x < N; x++) {
+      for (let y = 0; y < N; y++) f[y] = tmp[y * N + x];
+      edt1d(f, d, v, z);
+      for (let y = 0; y < N; y++) grid[y * N + x] = d[y];
+    }
+    return grid;
+  }
+
+  const distToOuter = edt2d(outerSeed);
+  const distToInner = edt2d(innerSeed);
+
+  const MAX_DIST = 40;
+  const out = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = y * N + x;
+      const here = inside[i] === 1;
+      const sq = here ? distToOuter[i] : distToInner[i];
+      let dist = sq < 1e8 ? Math.sqrt(sq) : MAX_DIST;
+      if (dist > MAX_DIST) dist = MAX_DIST;
+      const sd = here ? dist : -dist;
+      const enc = Math.round(255 * clamp(0.5 + sd / (MAX_DIST * 2), 0, 1));
+      // Flip rows so texture V increases upward (matches icon local +Y).
+      const row = N - 1 - y;
+      const idx = (row * N + x) * 4;
+      out[idx] = enc;
+      out[idx + 1] = enc;
+      out[idx + 2] = enc;
+      out[idx + 3] = 255;
+    }
+  }
+
+  const tex = gl.createTexture();
+  if (!tex) return null;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
 }
 
 function prefers(query: string): boolean {
@@ -485,11 +758,48 @@ export function initLiquidGlass() {
   const glc = gl;
   const bgProg = makeProgram(glc, BG_FRAG_SRC);
   const lensProg = makeProgram(glc, LENS_FRAG_SRC);
-  if (!bgProg || !lensProg) {
+  const dollarProg = makeProgram(glc, DOLLAR_FRAG_SRC);
+  if (!bgProg || !lensProg || !dollarProg) {
     glc.getExtension("WEBGL_lose_context")?.loseContext();
     canvas.remove();
     return;
   }
+  const dollarSdfTex = createDollarSdfTexture(glc);
+  if (!dollarSdfTex) {
+    glc.getExtension("WEBGL_lose_context")?.loseContext();
+    canvas.remove();
+    return;
+  }
+  const dollarFbo = glc.createFramebuffer();
+  const dollarTex = glc.createTexture();
+  if (!dollarFbo || !dollarTex) {
+    glc.getExtension("WEBGL_lose_context")?.loseContext();
+    canvas.remove();
+    return;
+  }
+  glc.activeTexture(glc.TEXTURE0);
+  glc.bindTexture(glc.TEXTURE_2D, dollarTex);
+  glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_MIN_FILTER, glc.LINEAR);
+  glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_MAG_FILTER, glc.LINEAR);
+  glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_WRAP_S, glc.CLAMP_TO_EDGE);
+  glc.texParameteri(glc.TEXTURE_2D, glc.TEXTURE_WRAP_T, glc.CLAMP_TO_EDGE);
+  glc.texImage2D(
+    glc.TEXTURE_2D, 0, glc.RGBA, DOLLAR_FBO_SIZE, DOLLAR_FBO_SIZE, 0,
+    glc.RGBA, glc.UNSIGNED_BYTE, null
+  );
+  glc.bindFramebuffer(glc.FRAMEBUFFER, dollarFbo);
+  glc.framebufferTexture2D(
+    glc.FRAMEBUFFER, glc.COLOR_ATTACHMENT0, glc.TEXTURE_2D, dollarTex, 0
+  );
+  const fboStatus = glc.checkFramebufferStatus(glc.FRAMEBUFFER);
+  glc.bindFramebuffer(glc.FRAMEBUFFER, null);
+  glc.bindTexture(glc.TEXTURE_2D, null);
+  if (fboStatus !== glc.FRAMEBUFFER_COMPLETE) {
+    glc.getExtension("WEBGL_lose_context")?.loseContext();
+    canvas.remove();
+    return;
+  }
+  initDollarSpin();
 
   started = true;
 
@@ -506,6 +816,36 @@ export function initLiquidGlass() {
 
   const bgU = getUnis(glc, bgProg);
   const lensU = getUnis(glc, lensProg);
+  const dollarU = getUnis(glc, dollarProg, ["uDollarSdf", "uIconRes", "uSpin", "uLoading"]);
+
+  let lastDollarAngle = NaN;
+  let lastDollarLoading: boolean | null = null;
+  function renderDollarIcon(spin: DollarSpinState) {
+    if (spin.angle === lastDollarAngle && spin.loading === lastDollarLoading) return;
+    lastDollarAngle = spin.angle;
+    lastDollarLoading = spin.loading;
+
+    glc.bindFramebuffer(glc.FRAMEBUFFER, dollarFbo!);
+    glc.viewport(0, 0, DOLLAR_FBO_SIZE, DOLLAR_FBO_SIZE);
+    glc.disable(glc.SCISSOR_TEST);
+    glc.disable(glc.BLEND);
+    glc.clearColor(0, 0, 0, 0);
+    glc.clear(glc.COLOR_BUFFER_BIT);
+    glc.useProgram(dollarProg!);
+    bindAttrib(dollarProg!);
+    glc.activeTexture(glc.TEXTURE1);
+    glc.bindTexture(glc.TEXTURE_2D, dollarSdfTex!);
+    glc.uniform1i(dollarU.uDollarSdf, 1);
+    glc.uniform2f(dollarU.uIconRes, DOLLAR_FBO_SIZE, DOLLAR_FBO_SIZE);
+    glc.uniform1f(dollarU.uSpin, spin.angle);
+    glc.uniform1f(dollarU.uLoading, spin.loading ? 1 : 0);
+    glc.drawArrays(glc.TRIANGLES, 0, 3);
+
+    glc.bindFramebuffer(glc.FRAMEBUFFER, null);
+    glc.viewport(0, 0, canvas!.width, canvas!.height);
+    glc.activeTexture(glc.TEXTURE0);
+    glc.bindTexture(glc.TEXTURE_2D, dollarTex!);
+  }
 
   document.body.appendChild(canvas);
   document.documentElement.classList.add("lg-webgl");
@@ -529,7 +869,7 @@ export function initLiquidGlass() {
         const lens = tracked.get(entry.target as HTMLElement);
         if (lens) lens.visible = entry.isIntersecting;
       }
-      if (reducedMotion) scheduleRender();
+      requestRender();
     },
     { rootMargin: "180px 0px" }
   );
@@ -558,7 +898,7 @@ export function initLiquidGlass() {
     canvas!.width = Math.max(1, Math.round(vw * dpr));
     canvas!.height = Math.max(1, Math.round(vh * dpr));
     glc.viewport(0, 0, canvas!.width, canvas!.height);
-    if (reducedMotion) scheduleRender();
+    requestRender();
   }
 
   function refreshRadii() {
@@ -608,7 +948,7 @@ export function initLiquidGlass() {
       tracked.set(el, entry);
       visibility.observe(el);
     });
-    if (reducedMotion) scheduleRender();
+    requestRender();
   }
 
   type DrawLens = { x: number; y: number; w: number; h: number; r: number };
@@ -659,19 +999,21 @@ export function initLiquidGlass() {
     }
 
     const scroll = window.scrollY || 0;
+    const spin = getDollarSpinState();
 
+    renderDollarIcon(spin);
     glc.disable(glc.SCISSOR_TEST);
     glc.disable(glc.BLEND);
     glc.useProgram(bgProg!);
     bindAttrib(bgProg!);
-    applyCommon(glc, bgU, palette, vw, vh, dpr, time, scroll, pointer);
+    applyCommon(glc, bgU, palette, vw, vh, dpr, time, scroll, pointer, spin);
     glc.drawArrays(glc.TRIANGLES, 0, 3);
 
     const lenses = collectLenses();
     if (lenses.length > 0) {
       glc.useProgram(lensProg!);
       bindAttrib(lensProg!);
-      applyCommon(glc, lensU, palette, vw, vh, dpr, time, scroll, pointer);
+      applyCommon(glc, lensU, palette, vw, vh, dpr, time, scroll, pointer, spin);
 
       glc.enable(glc.SCISSOR_TEST);
       glc.enable(glc.BLEND);
@@ -700,6 +1042,20 @@ export function initLiquidGlass() {
     }
   }
 
+  function needsContinuousFrame() {
+    if (reducedMotion) return false;
+    if (themeT < 1) return true;
+    if (isScrollMotionActive()) return true;
+    if (isDollarSpinActive()) return true;
+    if (
+      Math.abs(pointerTarget[0] - pointer[0]) > 0.12 ||
+      Math.abs(pointerTarget[1] - pointer[1]) > 0.12
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function loop(now: number) {
     raf = 0;
     if (document.hidden) return;
@@ -707,11 +1063,15 @@ export function initLiquidGlass() {
     // from the exact same frame that the DOM cards are painted in.
     stepScrollMotion(now);
     draw(now);
-    raf = requestAnimationFrame(loop);
+    if (needsContinuousFrame()) {
+      raf = requestAnimationFrame(loop);
+    } else {
+      lastDraw = 0;
+    }
   }
 
-  function startLoop() {
-    if (raf || reducedMotion) return;
+  function wakeLoop() {
+    if (reducedMotion || raf || document.hidden) return;
     raf = requestAnimationFrame(loop);
   }
 
@@ -726,6 +1086,11 @@ export function initLiquidGlass() {
       pending = 0;
       draw(now);
     });
+  }
+
+  function requestRender() {
+    if (reducedMotion) scheduleRender();
+    else wakeLoop();
   }
 
   // ---- Events ----
@@ -744,12 +1109,13 @@ export function initLiquidGlass() {
   window.addEventListener("resize", onResize, { passive: true });
   window.visualViewport?.addEventListener("resize", onResize, { passive: true });
   window.addEventListener("scroll", () => {
-    if (reducedMotion) scheduleRender();
+    requestRender();
   }, { passive: true });
 
   const onPointer = (e: PointerEvent) => {
     pointerTarget[0] = e.clientX;
     pointerTarget[1] = vh - e.clientY;
+    wakeLoop();
   };
   window.addEventListener("pointermove", onPointer, { passive: true });
 
@@ -760,7 +1126,7 @@ export function initLiquidGlass() {
       themeTarget = palette;
       themeT = 1;
       if (reducedMotion) scheduleRender();
-      else startLoop();
+      else wakeLoop();
     }
   });
 
@@ -777,6 +1143,7 @@ export function initLiquidGlass() {
     themeFrom = palette;
     themeTarget = next;
     themeT = 0;
+    wakeLoop();
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
@@ -813,7 +1180,7 @@ export function initLiquidGlass() {
     themeTarget = palette;
     themeT = 1;
     resize();
-    if (!reducedMotion) startLoop();
+    if (!reducedMotion) wakeLoop();
   });
 
   resize();
@@ -821,7 +1188,8 @@ export function initLiquidGlass() {
   refreshRadii();
   draw(performance.now());
   if (!reducedMotion) {
-    attachScrollMotionToFrame();
-    startLoop();
+    attachScrollMotionToFrame(wakeLoop);
+    subscribeDollarSpin(() => wakeLoop());
+    wakeLoop();
   }
 }

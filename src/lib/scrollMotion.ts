@@ -45,6 +45,7 @@ const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 let started = false;
 let externalDriver = false;
+let scrollMotionActive = false;
 let wakeForExternal = () => {};
 let stepImpl: (now: number) => void = () => {};
 
@@ -139,6 +140,7 @@ export function initScrollMotion() {
     const delta = y - lastY;
     if (delta === 0 && drive === 0 && !hasMotion) {
       lastFrame = now;
+      scrollMotionActive = false;
       return;
     }
 
@@ -173,6 +175,7 @@ export function initScrollMotion() {
     });
 
     hasMotion = active;
+    scrollMotionActive = active || Math.abs(drive) > 0.002;
   }
 
   // Advance the scroll springs. Called by the WebGL loop when attached.
@@ -223,4 +226,9 @@ export function initScrollMotion() {
 // Exported step hook used by liquidGlass's single rAF loop.
 export function stepScrollMotion(now: number) {
   stepImpl(now);
+}
+
+/** True while any card spring is still moving/coasting. */
+export function isScrollMotionActive() {
+  return scrollMotionActive;
 }
